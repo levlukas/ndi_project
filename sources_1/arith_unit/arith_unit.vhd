@@ -45,22 +45,25 @@ begin
     out_results : process (clk)
         begin
             if rising_edge(clk) then
-                -- sum overflow and processing
-                if s_aux > resize(POS_SAT, data_width+1) then
-                    add_res <= std_logic_vector(POS_SAT);
-                elsif s_aux < resize(NEG_SAT, data_width+1) then
-                    add_res <= std_logic_vector(NEG_SAT);        
-                else 
-                    add_res <= std_logic_vector(resize(s_aux,data_width));
-                end if;
+                -- update results only when new operands are written
+                if we_data_fr1 = '1' or we_data_fr2 = '1' then
+                    -- sum overflow and processing
+                    if s_aux > resize(POS_SAT, data_width+1) then
+                        add_res <= std_logic_vector(POS_SAT);
+                    elsif s_aux < resize(NEG_SAT, data_width+1) then
+                        add_res <= std_logic_vector(NEG_SAT);        
+                    else 
+                        add_res <= std_logic_vector(resize(s_aux,data_width));
+                    end if;
 
-                -- product overflow and processing
-                if m_scaled > resize(POS_SAT, data_width+8) then
-                    mul_res <= std_logic_vector(POS_SAT);
-                elsif m_scaled < resize(NEG_SAT, data_width+8) then
-                    mul_res <= std_logic_vector(NEG_SAT);        
-                else
-                    mul_res <= std_logic_vector(resize(m_scaled,data_width));
+                    -- product overflow and processing
+                    if m_scaled > resize(POS_SAT, data_width+8) then
+                        mul_res <= std_logic_vector(POS_SAT);
+                    elsif m_scaled < resize(NEG_SAT, data_width+8) then
+                        mul_res <= std_logic_vector(NEG_SAT);        
+                    else
+                        mul_res <= std_logic_vector(resize(m_scaled,data_width));
+                    end if;
                 end if;
             end if;
         end process;
@@ -69,6 +72,7 @@ begin
     -- arithmetic operations
     s_aux <= resize(a_sgn, data_width+1) + resize(b_sgn, data_width+1);
     m_init <= a_sgn * b_sgn;
-    m_scaled <= shift_right(m_init, data_width/2);
+    -- shift left, because LSB is first
+    m_scaled <= shift_left(m_init, data_width/2);
 
 end Behavioral;
