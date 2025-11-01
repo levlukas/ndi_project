@@ -75,14 +75,21 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;  -- frame parsable variable
     begin
         -- send first packet and report (no calc. output expected)
-        send_frame(1000, fr_1, spi_mosi, spi_miso);
+        send_frame(10, fr_1, spi_mosi, spi_miso);
         wait_clk(2);
-        send_frame(10000, fr_2, spi_mosi, spi_miso);
+        send_frame(2, fr_2, spi_mosi, spi_miso);
         wait_clk(2);
         report "FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
 
         -- send second packet and report (calc output from previous pkt)
+        send_frame(0, fr_1, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        send_frame(0, fr_2, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        report "FR1 : " & integer'image(fr_1) & 
+               " FR2 : " & integer'image(fr_2);
+               
         send_frame(0, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         send_frame(0, fr_2, spi_mosi, spi_miso);

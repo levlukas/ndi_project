@@ -20,9 +20,9 @@ end arith_unit;
 architecture Behavioral of arith_unit is
     -- signals to perform numeric_std operations
     -- these signals store the values of std_logic inputs
-    signal a_sgn, b_sgn : signed (data_width-1 downto 0) := (others => '0');
-    signal s_aux        : signed (data_width downto 0);
-    signal m_aux        : signed (data_width*2-1 downto 0);
+    signal a_sgn, b_sgn     : signed (data_width-1 downto 0) := (others => '0');
+    signal s_aux            : signed (data_width downto 0);
+    signal m_init, m_scaled : signed (data_width*2-1 downto 0);
 
     -- constants for saturation (default for 16 b)
     constant POS_SAT : signed (data_width-1 downto 0) := to_signed(32767, data_width);
@@ -46,23 +46,29 @@ begin
         begin
             if rising_edge(clk) then
                 -- sum overflow and processing
-                if s_aux > POS_SAT then
+                if s_aux > resize(POS_SAT, data_width+1) then
                     add_res <= std_logic_vector(POS_SAT);
-                elsif s_aux < NEG_SAT then
+                elsif s_aux < resize(NEG_SAT, data_width+1) then
                     add_res <= std_logic_vector(NEG_SAT);        
                 else 
                     add_res <= std_logic_vector(resize(s_aux,data_width));
                 end if;
 
                 -- product overflow and processing
-                -- TODO: implement this (bitshifts, masks and such probably)
-                mul_res <= std_logic_vector(resize(m_aux,data_width));
+                if m_scaled > resize(POS_SAT, data_width+8) then
+                    mul_res <= std_logic_vector(POS_SAT);
+                elsif m_scaled < resize(NEG_SAT, data_width+8) then
+                    mul_res <= std_logic_vector(NEG_SAT);        
+                else
+                    mul_res <= std_logic_vector(resize(m_scaled,data_width));
+                end if;
             end if;
         end process;
 
     -- COMBINATIONAL PART
     -- arithmetic operations
     s_aux <= resize(a_sgn, data_width+1) + resize(b_sgn, data_width+1);
-    m_aux <= a_sgn * b_sgn;
+    m_init <= a_sgn * b_sgn;
+    m_scaled <= shift_right(m_init, data_width/2);
 
 end Behavioral;
