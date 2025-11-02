@@ -146,6 +146,9 @@ begin
                 else
                     shift_out_en <= '0';
                 end if;
+            else
+                shift_in_en <= '0';
+                shift_out_en <= '0';
             end if;
         end process;
         
