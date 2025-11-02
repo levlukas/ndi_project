@@ -24,7 +24,9 @@ entity pkt_ctrl is
            data_fr1 : out STD_LOGIC_VECTOR(data_width - 1 downto 0); -- AU
            data_fr2 : out STD_LOGIC_VECTOR(data_width - 1 downto 0); -- AU
            we_data_fr1 : out STD_LOGIC;   -- AU
-           we_data_fr2 : out STD_LOGIC);  -- AU
+           we_data_fr2 : out STD_LOGIC;   -- AU
+           res_en_add  : out std_logic;   -- AU
+           res_en_mul  : out std_logic);  -- AU
 end pkt_ctrl;
 
 architecture Behavioral of pkt_ctrl is
@@ -47,20 +49,6 @@ begin
             end if;
         end process;
         
-    -- TODO: nadbytecne, jestli je prijat sum nebo mul urcuje stav automatu
-    -- process (clk) 
-    --     begin
-    --         if rising_edge(clk) then
-    --             if present_state = s3_receiv2 and fr_end = '1' and fr_err = '0' then
-    --                 -- First stransaction done, sum retrieved
-    --                 first_cycle_complete <= '1';
-    --             elsif (present_state = s1_receiv1 or present_state = s3_receiv2) and fr_err = '1' then
-    --                 -- Error resets the state
-    --                 first_cycle_complete <= '0';
-    --             end if;
-    --         end if;
-    --     end process;
-
     -- COMBINATIONAL PART
     -- the logic behind state changing for each state
     process (present_state, fr_start, fr_end, fr_err, add_res, mul_res)
@@ -71,6 +59,8 @@ begin
             wr_data <= '0';  -- set default to avoid latch
             we_data_fr1 <= '0';  -- set default to avoid latch
             we_data_fr2 <= '0';  -- set default to avoid latch
+            res_en_add <= '0';
+            res_en_mul <= '0';
             
             -- Switch from s0 to s1
             -- if fr_start
@@ -79,6 +69,8 @@ begin
                     -- waiting for first frame
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
+                    res_en_add <= '1';
+                    res_en_mul <= '0';
                     wr_data <= '1';
                     data_in <= add_res;  -- previous au result
                     
@@ -91,6 +83,8 @@ begin
                     we_data_fr1 <= '1';
                     we_data_fr2 <= '0';
                     wr_data <= '0';
+                    res_en_add <= '0';
+                    res_en_mul <= '0';
 
                     if fr_err = '1' then
                         next_state <= s0_wait1;
@@ -105,6 +99,8 @@ begin
                     we_data_fr2 <= '0';
                     wr_data <= '1';
                     data_in <= mul_res;
+                    res_en_add <= '0';
+                    res_en_mul <= '1';
                     
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
@@ -117,6 +113,8 @@ begin
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '1';
                     wr_data <= '0'; 
+                    res_en_add <= '0';
+                    res_en_mul <= '0';
 
                     if fr_err = '1' then
                         next_state <= s2_wait2;

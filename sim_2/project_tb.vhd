@@ -73,11 +73,7 @@ end procedure;
 procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
                 signal spi_miso : in  t_SPI_MISO) is
     variable fr_1, fr_2 : integer;  -- frame parsable variable
-    begin
---        -- send dummy frame for sync
---        send_frame(1, fr_1, spi_mosi, spi_miso);
---        wait_clk(2);
-        
+    begin        
         -- send first packet and report (no calc. output expected)
         send_frame(5000, fr_1, spi_mosi, spi_miso);
         wait_clk(2);
@@ -87,9 +83,9 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
                " FR2 : " & integer'image(fr_2);
 
         -- send second packet and report (calc output from previous pkt)
-        send_frame(6, fr_1, spi_mosi, spi_miso);
+        send_frame(32767, fr_1, spi_mosi, spi_miso);  -- 32767 <=> x"7fff"
         wait for c_SCLK_per*2;
-        send_frame(3, fr_2, spi_mosi, spi_miso);
+        send_frame(32767, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         report "FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
@@ -163,10 +159,10 @@ begin
         -- start clock generator
         run_clk_gen <= '1';
         -- reset sequence (asynchronous reset)
-        rst <= '1';
-        wait_clk(10);
-        rst <= '0';
-        wait_clk(10);
+--        rst <= '1';
+--        wait_clk(10);
+--        rst <= '0';
+--        wait_clk(10);
 
         -- Run tests --
         --send_frame(100, tmp, dut_mosi, dut_miso); 

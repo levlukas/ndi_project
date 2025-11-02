@@ -26,7 +26,7 @@ architecture Behavioral of aau is
     signal data_fr1, data_fr2: std_logic_vector(data_width-1 downto 0);
     signal add_res, mul_res : std_logic_vector(data_width-1 downto 0);
     signal we_data_fr1, we_data_fr2 : std_logic;
-
+    signal res_en_add, res_en_mul : std_logic;
     -- mosi, miso control
     signal data_out, data_in : std_logic_vector(data_width - 1 downto 0);
     signal load_data : std_logic;
@@ -69,7 +69,9 @@ begin
             data_fr1    => data_fr1,
             data_fr2    => data_fr2,
             we_data_fr1 => we_data_fr1,
-            we_data_fr2 => we_data_fr2
+            we_data_fr2 => we_data_fr2,
+            res_en_add  => res_en_add,
+            res_en_mul  => res_en_mul
         );
 
     -- ARITHMETIC UNIT
@@ -84,7 +86,9 @@ begin
             data_fr2        => data_fr2, 
             we_data_fr2     => we_data_fr2,
             add_res         => add_res,
-            mul_res         => mul_res
+            mul_res         => mul_res,
+            res_en_add      => res_en_add,
+            res_en_mul      => res_en_mul
         );
 end Behavioral;
 

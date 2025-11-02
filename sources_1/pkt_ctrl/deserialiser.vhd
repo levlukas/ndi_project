@@ -59,8 +59,10 @@ process (clk) begin
             data <= (others => '0');
         else
             if shift_en = '1' then
-                internal_regs <= internal_regs(data_width-2 downto 0) & stream;  -- LSB to MSB
-                --internal_regs <= stream & internal_regs(data_width-1 downto 1);  -- MSB to LSB   
+                -- use MSB downto 0 for storage (convenient for arithmetic/slicing); this doesn't change significance.
+                -- preserve LSB-first MISO by inserting the first received bit at index 0 and shifting older bits up.
+                internal_regs <= stream & internal_regs(data_width-1 downto 1);  -- MSB to LSB (preserves LSB-first order)
+                --internal_regs <= internal_regs(data_width-2 downto 0) & stream;  -- LSB to MSB (reverses bit order!)
             end if;
             data <= internal_regs;
         end if;
