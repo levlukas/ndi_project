@@ -22,8 +22,8 @@ end record;
 
 ----------SIGNALS & CONSTANTS---------
 -- tb constants
-constant c_CLK_PER    : time := 10 ns;
-constant c_SCLK_PER   : time := 50 ns; 
+constant c_CLK_PER    : time := 10 ns; -- 100 MHz
+constant c_SCLK_PER   : time := 1  us; -- 1 MHz
 constant data_width   : natural := 16;
 
 -- TB control signals
