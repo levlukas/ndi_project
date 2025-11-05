@@ -42,6 +42,9 @@ architecture Behavioral of spi_if is
     
     -- frame detection and check
     signal chunk_no : std_logic_vector(data_width-1 downto 0);  -- overshot length
+    
+    -- DFF for miso signal
+    signal miso_hold : std_logic;
 
 begin
 
@@ -57,7 +60,7 @@ begin
             shift_en => shift_out_en,
             rst => rst,
             data => data_in,
-            stream => MISO
+            stream => miso_hold
         );
         
      -- deserialiser
@@ -142,13 +145,21 @@ begin
             
                 if fe_det_sclk_out = '1' then  -- if "falling_edge(SCLK)"
                     -- enable ser (which samples data_in when load_data and outputs MISO)
-                    shift_out_en <= '1';  
+                    shift_out_en <= '1';
                 else
                     shift_out_en <= '0';
                 end if;
             else
                 shift_in_en <= '0';
                 shift_out_en <= '0';
+            end if;
+        end process;
+        
+     -- miso DFF
+     miso_dff : process (clk)
+        begin
+            if rising_edge(clk) then
+                MISO <= miso_hold;
             end if;
         end process;
         
@@ -167,6 +178,8 @@ begin
                 chunk_no <= (others => '0');
             end if;
         end process;
+        
+     -- frame detection process
      frame_det : process (fe_det_csb_out, re_det_csb_out, chunk_no)
         begin
             -- start of frame detection

@@ -68,9 +68,8 @@ process (clk) begin
                 internal_regs <= '0' & internal_regs(data_width-1 downto 1);     -- 1: LSB to MSB
                 -- stream <= internal_regs(data_width-1);                        -- 2: MSB to LSB
                 -- internal_regs <= internal_regs(data_width-2 downto 0) & '0';  -- 2: MSB to LSB
-            else
-                stream <= '0';
             end if;
+            -- stream now holds its value when shift_en is inactive
         end if;
     end if;
 

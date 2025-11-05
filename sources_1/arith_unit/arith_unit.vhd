@@ -57,8 +57,6 @@ begin
                     else 
                         add_res <= std_logic_vector(resize(s_aux,data_width));
                     end if;
---                end if;
---                if we_data_fr2 = '1' then
                     -- product overflow and processing
                     if m_scaled > resize(POS_SAT, data_width+8) then
                         mul_res <= x"7FFF";
