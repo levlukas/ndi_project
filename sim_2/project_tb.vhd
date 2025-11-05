@@ -90,9 +90,16 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
                
-        send_frame(0, fr_1, spi_mosi, spi_miso);
+        send_frame(2000, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
-        send_frame(0, fr_2, spi_mosi, spi_miso);
+        send_frame(1340, fr_2, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        report "FR1 : " & integer'image(fr_1) & 
+               " FR2 : " & integer'image(fr_2);
+               
+        send_frame(500, fr_1, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        send_frame(334, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         report "FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);

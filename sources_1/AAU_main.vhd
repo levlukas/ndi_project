@@ -69,9 +69,7 @@ begin
             data_fr1    => data_fr1,
             data_fr2    => data_fr2,
             we_data_fr1 => we_data_fr1,
-            we_data_fr2 => we_data_fr2,
-            res_en_add  => res_en_add,
-            res_en_mul  => res_en_mul
+            we_data_fr2 => we_data_fr2
         );
 
     -- ARITHMETIC UNIT
@@ -86,9 +84,7 @@ begin
             data_fr2        => data_fr2, 
             we_data_fr2     => we_data_fr2,
             add_res         => add_res,
-            mul_res         => mul_res,
-            res_en_add      => res_en_add,
-            res_en_mul      => res_en_mul
+            mul_res         => mul_res
         );
 end Behavioral;
 

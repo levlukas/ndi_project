@@ -24,9 +24,7 @@ entity pkt_ctrl is
            data_fr1 : out STD_LOGIC_VECTOR(data_width - 1 downto 0); -- AU
            data_fr2 : out STD_LOGIC_VECTOR(data_width - 1 downto 0); -- AU
            we_data_fr1 : out STD_LOGIC;   -- AU
-           we_data_fr2 : out STD_LOGIC;   -- AU
-           res_en_add  : out std_logic;   -- AU
-           res_en_mul  : out std_logic);  -- AU
+           we_data_fr2 : out STD_LOGIC);  -- AU
 end pkt_ctrl;
 
 architecture Behavioral of pkt_ctrl is
@@ -59,18 +57,14 @@ begin
             wr_data <= '0';  -- set default to avoid latch
             we_data_fr1 <= '0';  -- set default to avoid latch
             we_data_fr2 <= '0';  -- set default to avoid latch
-            res_en_add <= '0';
-            res_en_mul <= '0';
             
             -- Switch from s0 to s1
             -- if fr_start
             case present_state is 
                 when s0_wait1 =>
                     -- waiting for first frame
-                    we_data_fr1 <= '0';
+                    we_data_fr1 <= '1';
                     we_data_fr2 <= '0';
-                    res_en_add <= '1';
-                    res_en_mul <= '0';
                     wr_data <= '1';
                     data_in <= add_res;  -- previous au result
                     
@@ -80,11 +74,9 @@ begin
                     
                 when s1_receiv1 =>
                     -- receiving first packet in both streams
-                    we_data_fr1 <= '1';
+                    we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '0';
-                    res_en_add <= '0';
-                    res_en_mul <= '0';
 
                     if fr_err = '1' then
                         next_state <= s0_wait1;
@@ -96,11 +88,9 @@ begin
                     -- wait for both sterams to get data
                     -- the data from AU are expected to contain multiplication
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '0';
+                    we_data_fr2 <= '1';
                     wr_data <= '1';
                     data_in <= mul_res;
-                    res_en_add <= '0';
-                    res_en_mul <= '1';
                     
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
@@ -111,10 +101,8 @@ begin
                     -- receiving data in both streams
                     -- the data from AU should now contain multiplication
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '1';
+                    we_data_fr2 <= '0';
                     wr_data <= '0'; 
-                    res_en_add <= '0';
-                    res_en_mul <= '0';
 
                     if fr_err = '1' then
                         next_state <= s2_wait2;
