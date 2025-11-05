@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="project_tb_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="project_tb" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
+      <ZoomEndTime time="150.000001 us"></ZoomEndTime>
+      <Cursor1Time time="150.000000 us"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="153"></NameColumnWidth>
+      <ValueColumnWidth column_width="131"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="21" />
+   <wvobject type="array" fp_name="/project_tb/dut_mosi">
+      <obj_property name="ElementShortName">dut_mosi</obj_property>
+      <obj_property name="ObjectShortName">dut_mosi</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/dut_miso">
+      <obj_property name="ElementShortName">dut_miso</obj_property>
+      <obj_property name="ObjectShortName">dut_miso</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/pkt_ctrl/fr_start">
+      <obj_property name="ElementShortName">fr_start</obj_property>
+      <obj_property name="ObjectShortName">fr_start</obj_property>
+      <obj_property name="CustomSignalColor">#FFFF00</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/pkt_ctrl/fr_end">
+      <obj_property name="ElementShortName">fr_end</obj_property>
+      <obj_property name="ObjectShortName">fr_end</obj_property>
+      <obj_property name="CustomSignalColor">#FFFF00</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/pkt_ctrl/fr_err">
+      <obj_property name="ElementShortName">fr_err</obj_property>
+      <obj_property name="ObjectShortName">fr_err</obj_property>
+      <obj_property name="CustomSignalColor">#FFFF00</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/we_data_fr1">
+      <obj_property name="ElementShortName">we_data_fr1</obj_property>
+      <obj_property name="ObjectShortName">we_data_fr1</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/we_data_fr2">
+      <obj_property name="ElementShortName">we_data_fr2</obj_property>
+      <obj_property name="ObjectShortName">we_data_fr2</obj_property>
+      <obj_property name="CustomSignalColor">#D2691E</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/spi_if/data_out">
+      <obj_property name="ElementShortName">data_out[0:15]</obj_property>
+      <obj_property name="ObjectShortName">data_out[0:15]</obj_property>
+      <obj_property name="CustomSignalColor">#FF0000</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      <obj_property name="Reversed">true</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/spi_if/data_in">
+      <obj_property name="ElementShortName">data_in[15:0]</obj_property>
+      <obj_property name="ObjectShortName">data_in[15:0]</obj_property>
+      <obj_property name="CustomSignalColor">#FF0000</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/spi_if/load_data">
+      <obj_property name="ElementShortName">load_data</obj_property>
+      <obj_property name="ObjectShortName">load_data</obj_property>
+      <obj_property name="CustomSignalColor">#FF0000</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/spi_if/shift_in_en">
+      <obj_property name="ElementShortName">shift_in_en</obj_property>
+      <obj_property name="ObjectShortName">shift_in_en</obj_property>
+      <obj_property name="CustomSignalColor">#FF0000</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="logic" fp_name="/project_tb/i_dut/spi_if/shift_out_en">
+      <obj_property name="ElementShortName">shift_out_en</obj_property>
+      <obj_property name="ObjectShortName">shift_out_en</obj_property>
+      <obj_property name="CustomSignalColor">#FF0000</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+   </wvobject>
+   <wvobject type="other" fp_name="/project_tb/i_dut/pkt_ctrl/present_state">
+      <obj_property name="ElementShortName">present_state</obj_property>
+      <obj_property name="ObjectShortName">present_state</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/data_fr1">
+      <obj_property name="ElementShortName">data_fr1[15:0]</obj_property>
+      <obj_property name="ObjectShortName">data_fr1[15:0]</obj_property>
+      <obj_property name="CustomSignalColor">#00FFFF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/a_sgn">
+      <obj_property name="ElementShortName">a_sgn[15:0]</obj_property>
+      <obj_property name="ObjectShortName">a_sgn[15:0]</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/b_sgn">
+      <obj_property name="ElementShortName">b_sgn[15:0]</obj_property>
+      <obj_property name="ObjectShortName">b_sgn[15:0]</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/add_res">
+      <obj_property name="ElementShortName">add_res[15:0]</obj_property>
+      <obj_property name="ObjectShortName">add_res[15:0]</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/mul_res">
+      <obj_property name="ElementShortName">mul_res[15:0]</obj_property>
+      <obj_property name="ObjectShortName">mul_res[15:0]</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="CustomSignalColor">#FF00FF</obj_property>
+      <obj_property name="UseCustomSignalColor">true</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/s_aux">
+      <obj_property name="ElementShortName">s_aux[16:0]</obj_property>
+      <obj_property name="ObjectShortName">s_aux[16:0]</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/m_init">
+      <obj_property name="ElementShortName">m_init[31:0]</obj_property>
+      <obj_property name="ObjectShortName">m_init[31:0]</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">16</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+   <wvobject type="array" fp_name="/project_tb/i_dut/arith_unit/m_scaled">
+      <obj_property name="ElementShortName">m_scaled[31:0]</obj_property>
+      <obj_property name="ObjectShortName">m_scaled[31:0]</obj_property>
+      <obj_property name="Reversed">false</obj_property>
+      <obj_property name="Radix">REALRADIX</obj_property>
+      <obj_property name="radix_realType">SIGNEDFIXEDPOINTRADIX</obj_property>
+      <obj_property name="radix_fractionWidth">8</obj_property>
+      <obj_property name="radix_otherWidth">0</obj_property>
+   </wvobject>
+</wave_config>
