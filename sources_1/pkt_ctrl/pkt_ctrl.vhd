@@ -51,22 +51,20 @@ begin
     -- the logic behind state changing for each state
     process (present_state, fr_start, fr_end, fr_err, add_res, mul_res)
         begin
-            -- "Default" option
             -- if no "special event", then stay at current state
             next_state <= present_state;
             wr_data <= '0';  -- set default to avoid latch
             we_data_fr1 <= '0';  -- set default to avoid latch
             we_data_fr2 <= '0';  -- set default to avoid latch
             
-            -- Switch from s0 to s1
-            -- if fr_start
+            -- cases for ths FSM
             case present_state is 
                 when s0_wait1 =>
                     -- waiting for first frame
                     we_data_fr1 <= '1';
                     we_data_fr2 <= '0';
                     wr_data <= '1';
-                    data_in <= add_res;  -- previous au result
+                    data_in <= mul_res;  -- previous mul result
                     
                     if fr_start = '1' then
                         next_state <= s1_receiv1;
@@ -78,6 +76,8 @@ begin
                     we_data_fr2 <= '0';
                     wr_data <= '0';
 
+                    -- if there is an error in the frame, handle
+                    -- else when frame ends, move to next state
                     if fr_err = '1' then
                         next_state <= s0_wait1;
                     elsif fr_end = '1' then
@@ -85,12 +85,11 @@ begin
                     end if;
                     
                 when s2_wait2 =>
-                    -- wait for both sterams to get data
-                    -- the data from AU are expected to contain multiplication
+                    -- wait for both sterams to get data (next frame)
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '1';
                     wr_data <= '1';
-                    data_in <= mul_res;
+                    data_in <= add_res;  -- previous add result
                     
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
@@ -99,11 +98,13 @@ begin
 
                 when s3_receiv2 =>
                     -- receiving data in both streams
-                    -- the data from AU should now contain multiplication
+                    -- data from AU should have mul result
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '0'; 
 
+                    -- if frame error, handle
+                    -- else wait for end of frame
                     if fr_err = '1' then
                         next_state <= s2_wait2;
                     elsif fr_end = '1' then

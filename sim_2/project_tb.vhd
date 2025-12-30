@@ -76,10 +76,11 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
     begin        
         -- send first packet and report (no calc. output expected)
         send_frame(5000, fr_1, spi_mosi, spi_miso);
-        wait_clk(2);
+        wait for c_SCLK_per*2;
         send_frame(6345, fr_2, spi_mosi, spi_miso);
-        wait_clk(2);
-        report "FR1 : " & integer'image(fr_1) & 
+        wait for c_SCLK_per*2;
+        report "MOSI: FR1 : 5000 FR2 : 6345";
+        report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
 
         -- send second packet and report (calc output from previous pkt)
@@ -87,21 +88,32 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         wait for c_SCLK_per*2;
         send_frame(32767, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
+        report "MOSI: FR1 : 32767 FR2 : 32767";
+        report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
                
         send_frame(2000, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         send_frame(1340, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
+        report "MOSI: FR1 : 2000 FR2 : 1340";
+        report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
                
         send_frame(500, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         send_frame(334, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
+        report "MOSI: FR1 : 500 FR2 : 334";
+        report "MISO: FR1 : " & integer'image(fr_1) & 
+               " FR2 : " & integer'image(fr_2);
+
+        send_frame(0, fr_1, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        send_frame(0, fr_2, spi_mosi, spi_miso);
+        wait for c_SCLK_per*2;
+        report "MOSI: FR1 : 0 FR2 : 0";
+        report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
 
         -- TODO: enable this
