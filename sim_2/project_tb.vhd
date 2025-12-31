@@ -60,10 +60,16 @@ end function;
 
 -- ANALYTICAL MULTIPLICATION (Q8.8)
 function q88_mul(a, b : integer) return integer is
+    variable product : integer;
     variable r : integer;
 begin
-    -- 256 division for flooring
-    r := (a*b)/256;
+    product := a * b;
+    -- Truncate towards zero (match hardware behavior)
+    if product >= 0 then
+        r := product / 256;
+    else
+        r := (product / 256) - 1;  -- Adjust for truncation towards zero
+    end if;
     -- overflow
     if r > 32767 then
         return 32767;
@@ -161,11 +167,11 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
                " FR2 : " & integer'image(fr_2);
         check_results(32767,32767,fr_1,fr_2);
                
-        send_frame(500, fr_1, spi_mosi, spi_miso);
+        send_frame(-500, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
         send_frame(334, fr_2, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
-        report "MOSI: FR1 : 500 FR2 : 334";
+        report "MOSI: FR1 : -500 FR2 : 334";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
         check_results(2000,1340,fr_1,fr_2);
@@ -177,7 +183,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 0 FR2 : 0";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
-        check_results(500,334,fr_1,fr_2);
+        check_results(-500,334,fr_1,fr_2);
 
         -- TODO: enable this
         -- check for 1st pkt calc. output
