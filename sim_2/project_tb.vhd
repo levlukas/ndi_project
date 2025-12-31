@@ -43,6 +43,64 @@ begin
     end loop;
 end procedure wait_clk;
 
+-- ANALYTICAL SUMMATION (Q8.8)
+function q88_add(a, b : integer) return integer is
+    variable r : integer;
+begin
+    r := a+b;
+    -- overflow
+    if r > 32767 then
+        return 32767;
+    elsif r < -32768 then
+        return -32768;
+    else
+        return r;
+    end if;
+end function;
+
+-- ANALYTICAL MULTIPLICATION (Q8.8)
+function q88_mul(a, b : integer) return integer is
+    variable r : integer;
+begin
+    -- 256 division for flooring
+    r := (a*b)/256;
+    -- overflow
+    if r > 32767 then
+        return 32767;
+    elsif r < -32768 then
+        return -32768;
+    else
+        return r;
+    end if;
+end function;
+
+-- CHECK FUNCTION
+procedure check_results(constant a,b : in integer;
+                        constant fr_1,fr_2 : in integer) is 
+begin
+    -- check sum
+    if fr_1 /= q88_add(a,b) then
+        report "Addition error: got " & integer'image(fr_1) & 
+               ", expected " & integer'image(q88_add(a,b))
+            severity error;
+    else
+        report "Addition correct:  got " & integer'image(fr_1) & 
+               ", expected " & integer'image(q88_add(a,b))
+            severity note;
+    end if;
+    
+    -- check mul
+    if fr_2 /= q88_mul(a,b) then
+        report "Multiplication error: got " & integer'image(fr_2) & 
+               ", expected " & integer'image(q88_mul(a,b))
+            severity error;
+    else
+        report "Multiplication correct: got " & integer'image(fr_2) & 
+               ", expected " & integer'image(q88_mul(a,b))
+            severity note;
+    end if;
+end procedure;
+
 -- BFM SPI MASTER
 procedure send_frame(constant data_in  : in  integer;
                      variable data_out : out integer;
@@ -82,6 +140,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 5000 FR2 : 6345";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
+        check_results(0,0,fr_1,fr_2);
 
         -- send second packet and report (calc output from previous pkt)
         send_frame(32767, fr_1, spi_mosi, spi_miso);  -- 32767 <=> x"7fff"
@@ -91,6 +150,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 32767 FR2 : 32767";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
+        check_results(5000,6345,fr_1,fr_2);
                
         send_frame(2000, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
@@ -99,6 +159,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 2000 FR2 : 1340";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
+        check_results(32767,32767,fr_1,fr_2);
                
         send_frame(500, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
@@ -107,6 +168,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 500 FR2 : 334";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
+        check_results(2000,1340,fr_1,fr_2);
 
         send_frame(0, fr_1, spi_mosi, spi_miso);
         wait for c_SCLK_per*2;
@@ -115,6 +177,7 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MOSI: FR1 : 0 FR2 : 0";
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
+        check_results(500,334,fr_1,fr_2);
 
         -- TODO: enable this
         -- check for 1st pkt calc. output
