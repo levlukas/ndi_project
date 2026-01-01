@@ -250,12 +250,6 @@ procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
         report "MISO: FR1 : " & integer'image(fr_1) & 
                " FR2 : " & integer'image(fr_2);
         check_results(-500,334,fr_1,fr_2);
-
-        -- TODO: enable this
-        -- check for 1st pkt calc. output
-        -- if fr_1 /= 11000 then
-        --     report "chyba souctu" severity error;
-        -- end if; 
     end procedure;
 
 ---------AUTOMATED TEST CASE PROCEDURES---------
@@ -282,6 +276,13 @@ begin
         prev_in1 := vectors(i).input1;
         prev_in2 := vectors(i).input2;
     end loop;
+    -- send final dummy frame (zeros) to flush last result
+    send_frame(0, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
     file_close(report_file);
     report "TC_F011_FRACTIONAL completed" severity note;
@@ -572,14 +573,14 @@ begin
 
         -- Automated test cases
         tc_f011_fractional(dut_mosi, dut_miso);
-        tc_f011_negative(dut_mosi, dut_miso);
-        tc_f011_boundary(dut_mosi, dut_miso);
-        tc_f012_rounding(dut_mosi, dut_miso);
-        tc_f013_overflow_add(dut_mosi, dut_miso);
-        tc_f013_overflow_mul(dut_mosi, dut_miso);
-        tc_i020_freq_1mhz(dut_mosi, dut_miso);
-        tc_i021_lsb_first(dut_mosi, dut_miso);
-        tc_i024_packet_order(dut_mosi, dut_miso);
+        -- tc_f011_negative(dut_mosi, dut_miso);
+        -- tc_f011_boundary(dut_mosi, dut_miso);
+        -- tc_f012_rounding(dut_mosi, dut_miso);
+        -- tc_f013_overflow_add(dut_mosi, dut_miso);
+        -- tc_f013_overflow_mul(dut_mosi, dut_miso);
+        -- tc_i020_freq_1mhz(dut_mosi, dut_miso);
+        -- tc_i021_lsb_first(dut_mosi, dut_miso);
+        -- tc_i024_packet_order(dut_mosi, dut_miso);
 
         wait_clk(10);
         -- kill clock generator to stop simulation

@@ -28,7 +28,7 @@ architecture Behavioral of spi_if is
     -- Signal Declaration
     
     -- ser and deser signals
-    signal stream, rst, shift_in_en, shift_out_en : STD_LOGIC;
+    signal stream, rst, shift_in_en, shift_out_en : STD_LOGIC := '0';
     
     -- synchronizer signals for clk and SCLK, csb issues
     signal sclk_sync1, sclk_sync2 : std_logic;
