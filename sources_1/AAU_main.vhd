@@ -5,11 +5,12 @@ use ieee.numeric_std.all;
 -- MAIN ENTITY
 entity aau is
     generic (
-        data_width   : natural;
-        max_chunk_no : natural
+        data_width   : natural := 16;
+        max_chunk_no : natural := 16
     );
     port (
         clk         : in  std_logic;
+        rst         : in  std_logic;
         CS_b        : in  std_logic;
         SCLK        : in  std_logic;
         MOSI        : in  std_logic;
@@ -58,6 +59,7 @@ begin
         )
         port map(
             clk         => clk,
+            rst         => rst,
             fr_start    => fr_start,
             fr_end      => fr_end,
             fr_err      => fr_err,

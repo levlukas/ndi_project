@@ -521,16 +521,11 @@ begin
         )    
         port map (
             clk => clk,
+            rst => rst,
             CS_b => dut_mosi.cs_b,
             SCLK => dut_mosi.sclk,
             MOSI => dut_mosi.mosi,
             MISO => dut_miso.miso
-            -- data_fr1
-            -- data_fr2
-            -- add_res => add_res,
-            -- mul_res => mul_res,
-            -- we_data_fr1 => we_data_fr1,
-            -- we_data_fr2 => we_data_fr2
         );
     
     ----------------------------------------------------------------------------------
@@ -566,10 +561,10 @@ begin
         -- start clock generator
         run_clk_gen <= '1';
         -- reset sequence (asynchronous reset)
---        rst <= '1';
---        wait_clk(10);
---        rst <= '0';
---        wait_clk(10);
+        rst <= '1';
+        wait_clk(10);
+        rst <= '0';
+        wait_clk(10);
 
         -- Run tests --
         --send_frame(100, tmp, dut_mosi, dut_miso); 

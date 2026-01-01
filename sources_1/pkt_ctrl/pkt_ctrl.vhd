@@ -10,9 +10,10 @@ entity pkt_ctrl is
     Generic (
         data_width : natural;
         -- TODO: add correct clock handling (see requirements)
-        timeout_cycles : natural := 10000000  -- 100 ms with 100Mhz clock
+        timeout_cycles : natural := 100000  -- 1 ms with 100Mhz clock
     );
     Port ( clk : in std_logic;
+           rst : in std_logic;
            fr_start : in STD_LOGIC;  -- SPI IF: `fr_start`
            fr_end : in STD_LOGIC;    -- SPI IF: `fr_end`
            fr_err : in STD_LOGIC;    -- SPI IF: `fr_err`
@@ -34,8 +35,7 @@ architecture Behavioral of pkt_ctrl is
     signal next_state, present_state : state_type;
     
     -- Signal declaration
-    -- flag to indicate if AU has valid results (after first complete transaction)
-    signal first_cycle_complete : std_logic := '0';
+    signal timeout_cnt : unsigned(16 downto 0);
     
 begin
     -- SEQUENTIAL PART
@@ -44,6 +44,9 @@ begin
         begin
             if rising_edge(clk) then
                 present_state <= next_state;
+            end if;
+            if (timeout_cnt = 99999) or (rst = '1') then
+                present_state <= s0_wait1;
             end if;
         end process;
         
@@ -81,6 +84,7 @@ begin
                     if fr_err = '1' then
                         next_state <= s0_wait1;
                     elsif fr_end = '1' then
+                        timeout_cnt <= (others => '0');
                         next_state <= s2_wait2;
                     end if;
                     
@@ -94,8 +98,10 @@ begin
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
                     end if;
-                    -- TODO: add timeout logic here (RQE_AAU_I_023)
-
+                    if rising_edge(clk) then
+                        timeout_cnt <= timeout_cnt + 1;
+                    end if;
+                    
                 when s3_receiv2 =>
                     -- receiving data in both streams
                     -- data from AU should have mul result
@@ -109,6 +115,9 @@ begin
                         next_state <= s2_wait2;
                     elsif fr_end = '1' then
                         next_state <= s0_wait1;
+                    end if;
+                    if rising_edge(clk) then
+                        timeout_cnt <= timeout_cnt + 1;
                     end if;
                      
             end case;
