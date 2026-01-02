@@ -70,9 +70,8 @@ begin
             case present_state is 
                 when s0_wait1 =>
                     -- waiting for first frame
-                    -- Load mul_res to be ready for transmission  
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '0';
+                    we_data_fr2 <= '1';
                     wr_data <= '1';
                     data_in <= add_res;
                     
@@ -82,7 +81,7 @@ begin
                     
                 when s1_receiv1 =>
                     -- receiving first packet in both streams
-                    we_data_fr1 <= '1';  -- latch first input
+                    we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '0';
 
@@ -96,8 +95,7 @@ begin
                     
                 when s2_wait2 =>
                     -- wait for both streams to get data (next frame)
-                    -- Load add_res to be ready for transmission
-                    we_data_fr1 <= '0';
+                    we_data_fr1 <= '1';
                     we_data_fr2 <= '0';
                     wr_data <= '1';
                     data_in <= mul_res;                    
@@ -110,7 +108,7 @@ begin
                     -- receiving data in both streams
                     -- data from AU should have mul result
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '1';  -- latch second input
+                    we_data_fr2 <= '0';
                     wr_data <= '0'; 
 
                     -- if frame error, handle
