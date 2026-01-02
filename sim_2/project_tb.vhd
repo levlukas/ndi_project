@@ -576,6 +576,35 @@ begin
     report "TC_I022_INCOMPLETE_FRAME completed" severity note;
 end procedure;
 
+-- REQ_AAU_I_023: Link restart (timeout)
+procedure tc_i023_link_restart(signal spi_mosi : out t_SPI_MOSI;
+                               signal spi_miso : in  t_SPI_MISO) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+begin
+    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i023_link_restart_report.txt", write_mode);
+    
+    send_frame(1234, fr_1, spi_mosi, spi_miso);
+    wait for 1.2 ms;
+    send_frame(5678, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    -- final dummy packet to flush result
+    send_frame(0, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    
+    write_result(report_file, 5678, 256, fr_1, fr_2, 
+                 q88_add(5678, 256), q88_mul(5678, 256));
+    
+    file_close(report_file);
+    report "TC_I023_LINK_RESTART completed" severity note;
+end procedure;
+
 -- REQ_AAU_I_024: Packet order test (sum first, product second)
 procedure tc_i024_packet_order(signal spi_mosi : out t_SPI_MOSI;
                                signal spi_miso : in  t_SPI_MISO) is
@@ -679,7 +708,8 @@ begin
         -- tc_f013_overflow_mul(dut_mosi, dut_miso);
         -- tc_i020_freq_1mhz(dut_mosi, dut_miso);
         -- tc_i021_lsb_first(dut_mosi, dut_miso);
-        tc_i022_incomplete_frame(dut_mosi, dut_miso);
+        -- tc_i022_incomplete_frame(dut_mosi, dut_miso);
+        tc_i023_link_restart(dut_mosi, dut_miso);
         -- tc_i024_packet_order(dut_mosi, dut_miso);
 
         wait_clk(10);
