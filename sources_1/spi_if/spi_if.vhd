@@ -51,11 +51,10 @@ begin
 
      -- Instances of Used Modules
      -- serialiser
-     -- TODO: rst?
      ser : entity work.serialiser(Behavioral)
         generic map (
             data_width => data_width
-        )    
+        )
         port map (
             clk => clk,
             load_en => load_data,
@@ -66,7 +65,6 @@ begin
         );
         
      -- deserialiser
-     -- TODO: rst?
      deser : entity work.deserialiser(Behavioral)
         generic map (
             data_width => data_width
