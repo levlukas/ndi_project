@@ -74,7 +74,7 @@ begin
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '1';
-                    data_in <= mul_res;  -- previous mul result
+                    data_in <= add_res;
                     
                     if fr_start = '1' then
                         next_state <= s1_receiv1;
@@ -100,8 +100,8 @@ begin
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '1';
-                    data_in <= add_res;  -- previous add result
-                    
+                    data_in <= mul_res;                    
+
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
                     end if;
