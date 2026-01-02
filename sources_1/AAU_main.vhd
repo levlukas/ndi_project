@@ -6,7 +6,7 @@ use ieee.numeric_std.all;
 entity aau is
     generic (
         data_width   : natural := 16;
-        max_chunk_no : natural := 16
+        exp_chunk_no : natural := 16
     );
     port (
         clk         : in  std_logic;
@@ -36,7 +36,7 @@ begin
     spi_if : entity work.spi_if(Behavioral)
         generic map (
             data_width => data_width,
-            max_chunk_no => max_chunk_no
+            exp_chunk_no => exp_chunk_no
         )
         port map (
             CS_b => CS_b,

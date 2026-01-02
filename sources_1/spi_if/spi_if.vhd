@@ -6,7 +6,7 @@ use ieee.numeric_std.all;
 entity spi_if is
     Generic (
         data_width   : natural;
-        max_chunk_no : natural
+        exp_chunk_no : natural
     );
     Port ( CS_b : in STD_LOGIC;
            SCLK : in STD_LOGIC;
@@ -192,11 +192,16 @@ begin
             -- end of frame detection
             if re_det_csb_out = '1' then  
                 fr_end <= '1';
+                if unsigned(chunk_no) /= exp_chunk_no then
+                    fr_err <= '1';
+                else 
+                    fr_err <= '0';
+                end if;
             else
                 fr_end <= '0';
             end if;
             -- error frame detection
-            if unsigned(chunk_no) > max_chunk_no then
+            if unsigned(chunk_no) > exp_chunk_no then
                 fr_err <= '1';
             else
                 fr_err <= '0';

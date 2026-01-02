@@ -50,7 +50,7 @@ begin
 i_dut : entity work.spi_if(Behavioral)
     generic map (
         data_width => data_width,
-        max_chunk_no => 16
+        exp_chunk_no => 16
     )    
     port map (
         clk => clk,
