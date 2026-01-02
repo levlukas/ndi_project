@@ -16,6 +16,7 @@ entity spi_if is
            data_in : in STD_LOGIC_VECTOR (data_width-1 downto 0);
            load_data : in STD_LOGIC;
            clk : in std_logic;
+           rst : in std_logic;
            -- frame detection and check
            fr_start : out std_logic;
            fr_end   : out std_logic;
@@ -28,7 +29,7 @@ architecture Behavioral of spi_if is
     -- Signal Declaration
     
     -- ser and deser signals
-    signal stream, rst, shift_in_en, shift_out_en : STD_LOGIC := '0';
+    signal stream, shift_in_en, shift_out_en : STD_LOGIC := '0';
     
     -- synchronizer signals for clk and SCLK, csb issues
     signal sclk_sync1, sclk_sync2 : std_logic;
@@ -50,6 +51,7 @@ begin
 
      -- Instances of Used Modules
      -- serialiser
+     -- TODO: rst?
      ser : entity work.serialiser(Behavioral)
         generic map (
             data_width => data_width
@@ -64,6 +66,7 @@ begin
         );
         
      -- deserialiser
+     -- TODO: rst?
      deser : entity work.deserialiser(Behavioral)
         generic map (
             data_width => data_width

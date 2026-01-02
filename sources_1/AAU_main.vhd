@@ -47,6 +47,7 @@ begin
             data_in  => data_in,
             load_data => load_data,
             clk => clk,
+            rst => rst,
             fr_start => fr_start,
             fr_end   => fr_end,
             fr_err   => fr_err

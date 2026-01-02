@@ -1,7 +1,3 @@
--- TODO:
---   1. REQ_AAU_I_023 - TIMER
---   2. REQ_AAU_G_005 - SAFE IMPLEMENTATION
-
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use IEEE.NUMERIC_STD.ALL;  
@@ -35,7 +31,7 @@ architecture Behavioral of pkt_ctrl is
     signal next_state, present_state : state_type;
     
     -- Signal declaration
-    signal timeout_cnt : unsigned(16 downto 0);
+    signal timeout_cnt : unsigned(16 downto 0) := (others => '0');
     
 begin
     -- SEQUENTIAL PART
@@ -43,10 +39,20 @@ begin
     process (clk)
         begin
             if rising_edge(clk) then
-                present_state <= next_state;
-            end if;
-            if (timeout_cnt = 99999) or (rst = '1') then
-                present_state <= s0_wait1;
+                -- handle reset and timeout
+                if (rst = '1') or (timeout_cnt = 99999) then
+                    present_state <= s0_wait1;
+                    timeout_cnt <= (others => '0');
+                else
+                    -- timeout counter
+                    if (present_state = s2_wait2) or (present_state = s3_receiv2) then
+                        timeout_cnt <= timeout_cnt + 1;
+                    else
+                        timeout_cnt <= (others => '0');
+                    end if;
+                    -- fsm state switch
+                    present_state <= next_state;
+                end if;
             end if;
         end process;
         
@@ -64,7 +70,8 @@ begin
             case present_state is 
                 when s0_wait1 =>
                     -- waiting for first frame
-                    we_data_fr1 <= '1';
+                    -- Load mul_res to be ready for transmission  
+                    we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '1';
                     data_in <= mul_res;  -- previous mul result
@@ -75,7 +82,7 @@ begin
                     
                 when s1_receiv1 =>
                     -- receiving first packet in both streams
-                    we_data_fr1 <= '0';
+                    we_data_fr1 <= '1';  -- latch first input
                     we_data_fr2 <= '0';
                     wr_data <= '0';
 
@@ -84,29 +91,26 @@ begin
                     if fr_err = '1' then
                         next_state <= s0_wait1;
                     elsif fr_end = '1' then
-                        timeout_cnt <= (others => '0');
                         next_state <= s2_wait2;
                     end if;
                     
                 when s2_wait2 =>
-                    -- wait for both sterams to get data (next frame)
+                    -- wait for both streams to get data (next frame)
+                    -- Load add_res to be ready for transmission
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '1';
+                    we_data_fr2 <= '0';
                     wr_data <= '1';
                     data_in <= add_res;  -- previous add result
                     
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
                     end if;
-                    if rising_edge(clk) then
-                        timeout_cnt <= timeout_cnt + 1;
-                    end if;
                     
                 when s3_receiv2 =>
                     -- receiving data in both streams
                     -- data from AU should have mul result
                     we_data_fr1 <= '0';
-                    we_data_fr2 <= '0';
+                    we_data_fr2 <= '1';  -- latch second input
                     wr_data <= '0'; 
 
                     -- if frame error, handle
@@ -115,9 +119,6 @@ begin
                         next_state <= s2_wait2;
                     elsif fr_end = '1' then
                         next_state <= s0_wait1;
-                    end if;
-                    if rising_edge(clk) then
-                        timeout_cnt <= timeout_cnt + 1;
                     end if;
                      
             end case;
