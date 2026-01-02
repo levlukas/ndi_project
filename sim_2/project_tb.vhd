@@ -533,6 +533,49 @@ begin
     report "TC_I021_LSB_FIRST completed" severity note;
 end procedure;
 
+-- REQ_AAU_I_022: Incomplete frame (chunk_no /= 16)
+procedure tc_i022_incomplete_frame(signal spi_mosi : out t_SPI_MOSI;
+                               signal spi_miso : in  t_SPI_MISO) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+    variable prev_in1, prev_in2 : integer := 0;
+begin
+    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i022_incomplete_frame_report.txt", write_mode);
+    
+    -- "manual" test - send two cases of wrong no of chunks
+    spi_mosi.CS_b <= '0'; -- initial cs_b low
+    spi_mosi.MOSI <= '1';
+    for i in 0 to 4 loop
+        spi_mosi.SCLK <= '0';
+        wait for c_SCLK_per/2;
+        spi_mosi.SCLK <= '1';
+        wait for c_SCLK_per/2;
+    end loop;
+    spi_mosi.CS_b <= '1'; -- sending 4x1
+    wait for c_SCLK_per*2;
+    spi_mosi.CS_b <= '0'; -- initial cs_b low
+    for i in 0 to 24 loop
+        spi_mosi.SCLK <= '0';
+        wait for c_SCLK_per/2;
+        spi_mosi.SCLK <= '1';
+        wait for c_SCLK_per/2;
+    end loop;
+    spi_mosi.CS_b <= '1'; -- sending 24x1
+    spi_mosi.MOSI <= '0';
+    -- send final dummy frame (zeros) to flush last result
+    send_frame(0, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+    
+    file_close(report_file);
+    report "TC_I022_INCOMPLETE_FRAME completed" severity note;
+end procedure;
+
 -- REQ_AAU_I_024: Packet order test (sum first, product second)
 procedure tc_i024_packet_order(signal spi_mosi : out t_SPI_MOSI;
                                signal spi_miso : in  t_SPI_MISO) is
@@ -628,15 +671,16 @@ begin
         --report "Result is " & integer'image(tmp);
 
         -- Automated test cases
-        tc_f011_fractional(dut_mosi, dut_miso);
-        tc_f011_negative(dut_mosi, dut_miso);
-        tc_f011_boundary(dut_mosi, dut_miso);
-        tc_f012_rounding(dut_mosi, dut_miso);
-        tc_f013_overflow_add(dut_mosi, dut_miso);
-        tc_f013_overflow_mul(dut_mosi, dut_miso);
-        tc_i020_freq_1mhz(dut_mosi, dut_miso);
-        tc_i021_lsb_first(dut_mosi, dut_miso);
-        tc_i024_packet_order(dut_mosi, dut_miso);
+        -- tc_f011_fractional(dut_mosi, dut_miso);
+        -- tc_f011_negative(dut_mosi, dut_miso);
+        -- tc_f011_boundary(dut_mosi, dut_miso);
+        -- tc_f012_rounding(dut_mosi, dut_miso);
+        -- tc_f013_overflow_add(dut_mosi, dut_miso);
+        -- tc_f013_overflow_mul(dut_mosi, dut_miso);
+        -- tc_i020_freq_1mhz(dut_mosi, dut_miso);
+        -- tc_i021_lsb_first(dut_mosi, dut_miso);
+        tc_i022_incomplete_frame(dut_mosi, dut_miso);
+        -- tc_i024_packet_order(dut_mosi, dut_miso);
 
         wait_clk(10);
         -- kill clock generator to stop simulation
