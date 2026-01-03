@@ -156,23 +156,24 @@ procedure send_frame(constant data_in  : in  integer;
                      variable data_out : out integer;
                      
                      signal spi_mosi   : out t_SPI_MOSI;
-                     signal spi_miso   : in  t_SPI_MISO) is
+                     signal spi_miso   : in  t_SPI_MISO;
+                     constant c_sclk_per_loc : in time) is
 variable data2send, data_rcv : std_logic_vector(data_width-1 downto 0);
 begin
     data2send := std_logic_vector(to_signed(data_in, data_width));
     spi_mosi.cs_b <= '0';
     -- transmit LSB first (specification)
     for idx in 0 to data_width-1 loop
-        wait for c_SCLK_PER/2;
+        wait for c_sclk_per_loc/2;
         spi_mosi.sclk <= '0';
         -- Master sets output signal on SCLK falling edge
         spi_mosi.mosi <= data2send(idx);
-        wait for c_SCLK_PER/2;
+        wait for c_sclk_per_loc/2;
         spi_mosi.sclk <= '1';
         -- Master samples input data on SCLK rising edge
         data_rcv(idx) := spi_miso.miso;
     end loop;
-    wait for c_SCLK_per/2;
+    wait for c_sclk_per_loc/2;
     spi_mosi.cs_b <= '1';
     data_out := to_integer(signed(data_rcv));
 end procedure;  -- }}}
@@ -195,10 +196,10 @@ begin
     wait_clk(10);
     rst_sig <= '0';
     for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
         
         write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                      q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
@@ -206,10 +207,10 @@ begin
         prev_in2 := vectors(i).input2;
     end loop;
     -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                  q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
@@ -235,10 +236,10 @@ begin
     wait_clk(10);
     rst_sig <= '0';
     for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
         
         write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                      q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
@@ -246,10 +247,10 @@ begin
         prev_in2 := vectors(i).input2;
     end loop;
     -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                  q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
@@ -258,7 +259,7 @@ begin
 end procedure;
 
 -- REQ_AAU_I_020: SPI frequency test (1 MHz)
-procedure tc_i020_freq_1mhz(signal spi_mosi : out t_SPI_MOSI;
+procedure tc_i020_sclk_freq(signal spi_mosi : out t_SPI_MOSI;
                             signal spi_miso : in  t_SPI_MISO;
                             signal rst_sig : out std_logic) is
     file report_file : text;
@@ -267,17 +268,39 @@ procedure tc_i020_freq_1mhz(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_1mhz_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq_1mhz.txt", 100, vectors, num_vecs);
+    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_report.txt", write_mode);
+    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
     rst_sig <= '0';
     for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 100 us);
+        wait for c_SCLK_PER;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 100 us);
+        wait for c_SCLK_PER;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 10 us);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 10 us);
+        wait for c_SCLK_PER*2;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 1 us);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 1 us);
+        wait for c_SCLK_PER*2;
         
         write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                      q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
@@ -285,10 +308,10 @@ begin
         prev_in2 := vectors(i).input2;
     end loop;
     -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
                  q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
@@ -316,22 +339,22 @@ begin
     spi_mosi.MOSI <= '1';
     for i in 0 to 4 loop
         spi_mosi.SCLK <= '0';
-        wait for c_SCLK_per/2;
+        wait for c_SCLK_PER/2;
         spi_mosi.SCLK <= '1';
-        wait for c_SCLK_per/2;
+        wait for c_SCLK_PER/2;
     end loop;
     spi_mosi.MOSI <= '0';
     spi_mosi.CS_b <= '1'; -- sending 4x1
-    wait for c_SCLK_per*2;
-    send_frame(1234, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(256, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    wait for c_SCLK_PER*2;
+    send_frame(1234, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     -- final dummy packet to flush result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     write_result(report_file, 1234, 256, fr_1, fr_2, 
                  q88_add(1234, 256), q88_mul(1234, 256));
 
@@ -339,22 +362,22 @@ begin
     spi_mosi.MOSI <= '1';
     for i in 0 to 24 loop
         spi_mosi.SCLK <= '0';
-        wait for c_SCLK_per/2;
+        wait for c_SCLK_PER/2;
         spi_mosi.SCLK <= '1';
-        wait for c_SCLK_per/2;
+        wait for c_SCLK_PER/2;
     end loop;
     spi_mosi.CS_b <= '1'; -- sending 24x1
     spi_mosi.MOSI <= '0';
-    wait for c_SCLK_per*2;
-    send_frame(5678, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(256, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    wait for c_SCLK_PER*2;
+    send_frame(5678, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     -- final dummy packet to flush result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     write_result(report_file, 5678, 256, fr_1, fr_2, 
                  q88_add(5678, 256), q88_mul(5678, 256));
     
@@ -376,17 +399,17 @@ begin
     rst_sig <= '1';
     wait_clk(10);
     rst_sig <= '0';
-    send_frame(1234, fr_1, spi_mosi, spi_miso);
+    send_frame(1234, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
     wait for 1.2 ms;
-    send_frame(5678, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(256, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(5678, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     -- final dummy packet to flush result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
     
     write_result(report_file, 5678, 256, fr_1, fr_2, 
                  q88_add(5678, 256), q88_mul(5678, 256));
@@ -453,7 +476,7 @@ begin
         -- Automated test cases
         tc_1(dut_mosi, dut_miso, rst);
         tc_2(dut_mosi, dut_miso, rst);
-        tc_i020_freq_1mhz(dut_mosi, dut_miso, rst);
+        tc_i020_sclk_freq(dut_mosi, dut_miso, rst);
         tc_i022_incomplete_frame(dut_mosi, dut_miso, rst);
         tc_i023_link_restart(dut_mosi, dut_miso, rst);
 

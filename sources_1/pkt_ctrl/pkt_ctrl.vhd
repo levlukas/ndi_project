@@ -45,7 +45,7 @@ begin
                     timeout_cnt <= (others => '0');
                 else
                     -- timeout counter
-                    if (present_state = s2_wait2) or (present_state = s3_receiv2) then
+                    if present_state = s2_wait2 then
                         timeout_cnt <= timeout_cnt + 1;
                     else
                         timeout_cnt <= (others => '0');
