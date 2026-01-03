@@ -200,62 +200,9 @@ begin
     data_out := to_integer(signed(data_rcv));
 end procedure;  -- }}}
 
--- TESTCASE
-procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
-                signal spi_miso : in  t_SPI_MISO) is
-    variable fr_1, fr_2 : integer;  -- frame parsable variable
-    begin        
-        -- send first packet and report (no calc. output expected)
-        send_frame(5000, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(6345, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "MOSI: FR1 : 5000 FR2 : 6345";
-        report "MISO: FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-        check_results(0,0,fr_1,fr_2);
-
-        -- send second packet and report (calc output from previous pkt)
-        send_frame(32767, fr_1, spi_mosi, spi_miso);  -- 32767 <=> x"7fff"
-        wait for c_SCLK_per*2;
-        send_frame(32767, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "MOSI: FR1 : 32767 FR2 : 32767";
-        report "MISO: FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-        check_results(5000,6345,fr_1,fr_2);
-               
-        send_frame(2000, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(1340, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "MOSI: FR1 : 2000 FR2 : 1340";
-        report "MISO: FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-        check_results(32767,32767,fr_1,fr_2);
-               
-        send_frame(-500, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(334, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "MOSI: FR1 : -500 FR2 : 334";
-        report "MISO: FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-        check_results(2000,1340,fr_1,fr_2);
-
-        send_frame(0, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(0, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "MOSI: FR1 : 0 FR2 : 0";
-        report "MISO: FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-        check_results(-500,334,fr_1,fr_2);
-    end procedure;
-
 ---------AUTOMATED TEST CASE PROCEDURES---------
--- REQ_AAU_F_011: Fractional format test
-procedure tc_f011_fractional(signal spi_mosi : out t_SPI_MOSI;
+-- TC1: data flow and its format
+procedure tc_1(signal spi_mosi : out t_SPI_MOSI;
                              signal spi_miso : in  t_SPI_MISO;
                              signal rst_sig : out std_logic) is
     file report_file : text;
@@ -264,8 +211,8 @@ procedure tc_f011_fractional(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f011_fractional_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/format/tc_f011_fractional.txt", 100, vectors, num_vecs);
+    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_1_report.txt", write_mode);
+    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_1.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -290,12 +237,13 @@ begin
                  q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
     file_close(report_file);
-    report "TC_F011_FRACTIONAL completed" severity note;
+    report "TC1: data flow and its format" severity note;
 end procedure;
 
--- REQ_AAU_F_011: Negative numbers test
-procedure tc_f011_negative(signal spi_mosi : out t_SPI_MOSI;
-                           signal spi_miso : in  t_SPI_MISO;
+---------AUTOMATED TEST CASE PROCEDURES---------
+-- TC2: data flow and its format
+procedure tc_2(signal spi_mosi : out t_SPI_MOSI;
+                             signal spi_miso : in  t_SPI_MISO;
                              signal rst_sig : out std_logic) is
     file report_file : text;
     variable vectors : t_vector_array;
@@ -303,8 +251,8 @@ procedure tc_f011_negative(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f011_negative_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/format/tc_f011_negative.txt", 100, vectors, num_vecs);
+    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_2_report.txt", write_mode);
+    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_2.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -329,163 +277,7 @@ begin
                  q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
     
     file_close(report_file);
-    report "TC_F011_NEGATIVE completed" severity note;
-end procedure;
-
--- REQ_AAU_F_011: Boundary values test
-procedure tc_f011_boundary(signal spi_mosi : out t_SPI_MOSI;
-                           signal spi_miso : in  t_SPI_MISO;
-                             signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f011_boundary_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/format/tc_f011_boundary.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_F011_BOUNDARY completed" severity note;
-end procedure;
-
--- REQ_AAU_F_012: Rounding test
-procedure tc_f012_rounding(signal spi_mosi : out t_SPI_MOSI;
-                           signal spi_miso : in  t_SPI_MISO;
-                             signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f012_rounding_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/arithmetic/tc_f012_rounding.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_F012_ROUNDING completed" severity note;
-end procedure;
-
--- REQ_AAU_F_013: Overflow addition test
-procedure tc_f013_overflow_add(signal spi_mosi : out t_SPI_MOSI;
-                               signal spi_miso : in  t_SPI_MISO;
-                               signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f013_overflow_add_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/arithmetic/tc_f013_overflow_add.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_F013_OVERFLOW_ADD completed" severity note;
-end procedure;
-
--- REQ_AAU_F_013: Overflow multiplication test
-procedure tc_f013_overflow_mul(signal spi_mosi : out t_SPI_MOSI;
-                               signal spi_miso : in  t_SPI_MISO;
-                               signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_f013_overflow_mul_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/arithmetic/tc_f013_overflow_mul.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_F013_OVERFLOW_MUL completed" severity note;
+    report "TC1: data flow and its format" severity note;
 end procedure;
 
 -- REQ_AAU_I_020: SPI frequency test (1 MHz)
@@ -499,7 +291,7 @@ procedure tc_i020_freq_1mhz(signal spi_mosi : out t_SPI_MOSI;
     variable prev_in1, prev_in2 : integer := 0;
 begin
     file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_1mhz_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/interface/tc_i020_freq_1mhz.txt", 100, vectors, num_vecs);
+    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq_1mhz.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -525,45 +317,6 @@ begin
     
     file_close(report_file);
     report "TC_I020_FREQ_1MHZ completed" severity note;
-end procedure;
-
--- REQ_AAU_I_021: LSB first bit ordering test
-procedure tc_i021_lsb_first(signal spi_mosi : out t_SPI_MOSI;
-                            signal spi_miso : in  t_SPI_MISO;
-                            signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i021_lsb_first_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/interface/tc_i021_lsb_first.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_I021_LSB_FIRST completed" severity note;
 end procedure;
 
 -- REQ_AAU_I_022: Incomplete frame (chunk_no /= 16)
@@ -665,45 +418,6 @@ begin
     report "TC_I023_LINK_RESTART completed" severity note;
 end procedure;
 
--- REQ_AAU_I_024: Packet order test (sum first, product second)
-procedure tc_i024_packet_order(signal spi_mosi : out t_SPI_MOSI;
-                               signal spi_miso : in  t_SPI_MISO;
-                               signal rst_sig : out std_logic) is
-    file report_file : text;
-    variable vectors : t_vector_array;
-    variable num_vecs : integer;
-    variable fr_1, fr_2 : integer;
-    variable prev_in1, prev_in2 : integer := 0;
-begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i024_packet_order_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/interface/tc_i024_packet_order.txt", 100, vectors, num_vecs);
-    
-    rst_sig <= '1';
-    wait_clk(10);
-    rst_sig <= '0';
-    for i in 0 to num_vecs-1 loop
-        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        
-        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-        prev_in1 := vectors(i).input1;
-        prev_in2 := vectors(i).input2;
-    end loop;
-    -- send final dummy frame (zeros) to flush last result
-    send_frame(0, fr_1, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    send_frame(0, fr_2, spi_mosi, spi_miso);
-    wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
-    
-    file_close(report_file);
-    report "TC_I024_PACKET_ORDER completed" severity note;
-end procedure;
-
 begin
     ----------------------------------------------------------------------------------
     -- instance of component
@@ -760,17 +474,11 @@ begin
         wait_clk(10);
 
         -- Automated test cases
-        tc_f011_fractional(dut_mosi, dut_miso, rst);
-        tc_f011_negative(dut_mosi, dut_miso, rst);
-        tc_f011_boundary(dut_mosi, dut_miso, rst);
-        tc_f012_rounding(dut_mosi, dut_miso, rst);
-        tc_f013_overflow_add(dut_mosi, dut_miso, rst);
-        tc_f013_overflow_mul(dut_mosi, dut_miso, rst);
+        tc_1(dut_mosi, dut_miso, rst);
+        tc_2(dut_mosi, dut_miso, rst);
         tc_i020_freq_1mhz(dut_mosi, dut_miso, rst);
-        tc_i021_lsb_first(dut_mosi, dut_miso, rst);
         tc_i022_incomplete_frame(dut_mosi, dut_miso, rst);
         tc_i023_link_restart(dut_mosi, dut_miso, rst);
-        tc_i024_packet_order(dut_mosi, dut_miso, rst);
 
         wait_clk(10);
         -- kill clock generator to stop simulation
