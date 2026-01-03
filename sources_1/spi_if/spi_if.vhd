@@ -166,17 +166,15 @@ begin
         
      -- Frame Detection and Check
      -- "REQ_AAU_I_022: "frame with wrong no of bits will be ignored"
-     chunk_counter : process (CS_b, re_det_sclk_out)
+     chunk_counter : process (CS_b, re_det_sclk_out, fe_det_csb_out)
         -- - Je potreba pomocí fr_err kontrolovat jen data z masteru,
         --   protoze data ze slavu jsou vytvarena v jinem bloku.
         --   Neni potreba jejich spravnost overit. Self-checking je velmi drahy
         begin
-            if CS_b = '0' then
-                if re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
-                    chunk_no <= std_logic_vector(unsigned(chunk_no) + 1);
-                end if;
-            else
+            if fe_det_csb_out = '1' then  -- Reset at start of new frame
                 chunk_no <= (others => '0');
+            elsif CS_b = '0' and re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
+                chunk_no <= std_logic_vector(unsigned(chunk_no) + 1);
             end if;
         end process;
         
@@ -189,9 +187,10 @@ begin
             else
                 fr_start <= '0';
             end if;
-            -- end of frame detection
+            -- end of frame detection and error detection
             if re_det_csb_out = '1' then  
                 fr_end <= '1';
+                -- Check if chunk count matches expected at frame end
                 if unsigned(chunk_no) /= exp_chunk_no then
                     fr_err <= '1';
                 else 
@@ -199,12 +198,12 @@ begin
                 end if;
             else
                 fr_end <= '0';
-            end if;
-            -- error frame detection
-            if unsigned(chunk_no) > exp_chunk_no then
-                fr_err <= '1';
-            else
-                fr_err <= '0';
+                -- During frame: detect if chunk count exceeds expected
+                if unsigned(chunk_no) > exp_chunk_no then
+                    fr_err <= '1';
+                else
+                    fr_err <= '0';
+                end if;
             end if;
         end process;
                 

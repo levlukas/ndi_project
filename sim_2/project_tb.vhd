@@ -553,9 +553,23 @@ begin
         spi_mosi.SCLK <= '1';
         wait for c_SCLK_per/2;
     end loop;
+    spi_mosi.MOSI <= '0';
     spi_mosi.CS_b <= '1'; -- sending 4x1
     wait for c_SCLK_per*2;
+    send_frame(1234, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    -- final dummy packet to flush result
+    send_frame(0, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    write_result(report_file, 1234, 256, fr_1, fr_2, 
+                 q88_add(1234, 256), q88_mul(1234, 256));
+
     spi_mosi.CS_b <= '0'; -- initial cs_b low
+    spi_mosi.MOSI <= '1';
     for i in 0 to 24 loop
         spi_mosi.SCLK <= '0';
         wait for c_SCLK_per/2;
@@ -564,13 +578,18 @@ begin
     end loop;
     spi_mosi.CS_b <= '1'; -- sending 24x1
     spi_mosi.MOSI <= '0';
-    -- send final dummy frame (zeros) to flush last result
+    wait for c_SCLK_per*2;
+    send_frame(5678, fr_1, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso);
+    wait for c_SCLK_per*2;
+    -- final dummy packet to flush result
     send_frame(0, fr_1, spi_mosi, spi_miso);
     wait for c_SCLK_per*2;
     send_frame(0, fr_2, spi_mosi, spi_miso);
     wait for c_SCLK_per*2;
-    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
-                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+    write_result(report_file, 5678, 256, fr_1, fr_2, 
+                 q88_add(5678, 256), q88_mul(5678, 256));
     
     file_close(report_file);
     report "TC_I022_INCOMPLETE_FRAME completed" severity note;
@@ -708,8 +727,8 @@ begin
         -- tc_f013_overflow_mul(dut_mosi, dut_miso);
         -- tc_i020_freq_1mhz(dut_mosi, dut_miso);
         -- tc_i021_lsb_first(dut_mosi, dut_miso);
-        -- tc_i022_incomplete_frame(dut_mosi, dut_miso);
-        tc_i023_link_restart(dut_mosi, dut_miso);
+        tc_i022_incomplete_frame(dut_mosi, dut_miso);
+        -- tc_i023_link_restart(dut_mosi, dut_miso);
         -- tc_i024_packet_order(dut_mosi, dut_miso);
 
         wait_clk(10);
