@@ -46,6 +46,7 @@ signal dut_miso : t_SPI_MISO;
 signal clk, SCLK : std_logic;
 
 ---------FUNCTIONS & PROCEDURES---------
+-- Waits for specified number of system clock (100 MHz) rising edges
 procedure wait_clk (n_clks : natural) is
 begin
     for i in 1 to n_clks loop
@@ -53,7 +54,8 @@ begin
     end loop;
 end procedure wait_clk;
 
--- ANALYTICAL SUMMATION (Q8.8)
+-- Computes expected Q8.8 addition result with overflow/underflow handling
+-- Returns saturated result: clamped to [-32768, 32767]
 function q88_add(a, b : integer) return integer is
     variable r : integer;
 begin
@@ -68,7 +70,8 @@ begin
     end if;
 end function;
 
--- ANALYTICAL MULTIPLICATION (Q8.8)
+-- Computes expected Q8.8 multiplication result with proper rounding and saturation
+-- Implements floor division by 256 with correct negative number handling
 function q88_mul(a, b : integer) return integer is
     variable r : integer;
 begin
@@ -88,35 +91,8 @@ begin
     end if;
 end function;
 
--- CHECK FUNCTION
-procedure check_results(constant a,b : in integer;
-                        constant fr_1,fr_2 : in integer) is 
-begin
-    -- check sum
-    if fr_1 /= q88_add(a,b) then
-        report "Addition error: got " & integer'image(fr_1) & 
-               ", expected " & integer'image(q88_add(a,b))
-            severity error;
-    else
-        report "Addition correct:  got " & integer'image(fr_1) & 
-               ", expected " & integer'image(q88_add(a,b))
-            severity note;
-    end if;
-    
-    -- check mul
-    if fr_2 /= q88_mul(a,b) then
-        report "Multiplication error: got " & integer'image(fr_2) & 
-               ", expected " & integer'image(q88_mul(a,b))
-            severity error;
-    else
-        report "Multiplication correct: got " & integer'image(fr_2) & 
-               ", expected " & integer'image(q88_mul(a,b))
-            severity note;
-    end if;
-end procedure;
-
 ---------FILE I/O PROCEDURES---------
--- Read test vectors from file
+-- Loads test vector pairs (input1, input2) from text file (space/tab separated)
 -- Returns actual count in num_vectors (can be 1 to max_vectors)
 -- {{{
 procedure read_test_vectors(constant filename : in string;
@@ -147,7 +123,7 @@ begin
     num_vectors := i;  -- Actual count read
 end procedure;
 
--- Write single line result to report
+-- Writes single test result to TSV report: inputs, outputs, expected values, PASS/FAIL
 procedure write_result(file report_file : text;
                       constant in1, in2 : in integer;
                       constant out1, out2 : in integer;
@@ -174,7 +150,8 @@ begin
     writeline(report_file, line_var);
 end procedure;
 
--- BFM SPI MASTER
+-- SPI BFM: Transmits 16-bit frame LSB-first at 1 MHz, receives response
+-- Generates CS_b and SCLK, sends on falling edge, samples on rising edge
 procedure send_frame(constant data_in  : in  integer;
                      variable data_out : out integer;
                      
