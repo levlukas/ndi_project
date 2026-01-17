@@ -189,8 +189,8 @@ procedure tc_1(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_1_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_1.txt", 100, vectors, num_vecs);
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_1_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_1.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -229,8 +229,8 @@ procedure tc_2(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_2_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_2.txt", 100, vectors, num_vecs);
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_2_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_2.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -268,8 +268,8 @@ procedure tc_i020_sclk_freq(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_report.txt", write_mode);
-    read_test_vectors("C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq.txt", 100, vectors, num_vecs);
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq.txt", 100, vectors, num_vecs);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -329,7 +329,7 @@ procedure tc_i022_incomplete_frame(signal spi_mosi : out t_SPI_MOSI;
     variable fr_1, fr_2 : integer;
     variable prev_in1, prev_in2 : integer := 0;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i022_incomplete_frame_report.txt", write_mode);
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i022_incomplete_frame_report.txt", write_mode);
     
     rst_sig <= '1';
     wait_clk(10);
@@ -394,7 +394,7 @@ procedure tc_i023_link_restart(signal spi_mosi : out t_SPI_MOSI;
     variable num_vecs : integer;
     variable fr_1, fr_2 : integer;
 begin
-    file_open(report_file, "C:/Users/admin/OneDrive - VUT/5_zimni/NDI/project/251229_nb/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i023_link_restart_report.txt", write_mode);
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i023_link_restart_report.txt", write_mode);
     
     rst_sig <= '1';
     wait_clk(10);

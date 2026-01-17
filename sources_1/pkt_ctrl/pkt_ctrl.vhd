@@ -5,7 +5,6 @@ use IEEE.NUMERIC_STD.ALL;
 entity pkt_ctrl is
     Generic (
         data_width : natural;
-        -- TODO: add correct clock handling (see requirements)
         timeout_cycles : natural := 100000  -- 1 ms with 100Mhz clock
     );
     Port ( clk : in std_logic;
@@ -65,6 +64,7 @@ begin
             wr_data <= '0';  -- set default to avoid latch
             we_data_fr1 <= '0';  -- set default to avoid latch
             we_data_fr2 <= '0';  -- set default to avoid latch
+            data_in <= (others => '0');  -- set default to avoid latch
             
             -- cases for ths FSM
             case present_state is 

@@ -34,6 +34,7 @@ architecture Behavioral of spi_if is
     -- synchronizer signals for clk and SCLK, csb issues
     signal sclk_sync1, sclk_sync2 : std_logic;
     signal csb_sync1,  csb_sync2  : std_logic;
+    signal mosi_sync1, mosi_sync2 : std_logic;
         
     -- edge detectors
     signal fe_det_csb_out : std_logic;
@@ -74,7 +75,7 @@ begin
             shift_en => shift_in_en,
             rst => rst,
             data => data_out,
-            stream => MOSI
+            stream => mosi_sync2
         );
         
      -- FE det, CS_b
@@ -124,6 +125,10 @@ begin
                 -- CS_B synchronization
                 csb_sync1 <= CS_b;
                 csb_sync2 <= csb_sync1;
+                
+                -- MOSI synchronization
+                mosi_sync1 <= MOSI;
+                mosi_sync2 <= mosi_sync1;
             end if;
         end process;
          
@@ -166,15 +171,17 @@ begin
         
      -- Frame Detection and Check
      -- "REQ_AAU_I_022: "frame with wrong no of bits will be ignored"
-     chunk_counter : process (CS_b, re_det_sclk_out, fe_det_csb_out)
+     chunk_counter : process (clk)
         -- - Je potreba pomocí fr_err kontrolovat jen data z masteru,
         --   protoze data ze slavu jsou vytvarena v jinem bloku.
         --   Neni potreba jejich spravnost overit. Self-checking je velmi drahy
         begin
-            if fe_det_csb_out = '1' then  -- Reset at start of new frame
-                chunk_no <= (others => '0');
-            elsif CS_b = '0' and re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
-                chunk_no <= std_logic_vector(unsigned(chunk_no) + 1);
+            if rising_edge(clk) then
+                if fe_det_csb_out = '1' then  -- Reset at start of new frame
+                    chunk_no <= (others => '0');
+                elsif CS_b = '0' and re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
+                    chunk_no <= std_logic_vector(unsigned(chunk_no) + 1);
+                end if;
             end if;
         end process;
         
