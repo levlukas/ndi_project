@@ -6,7 +6,7 @@ use ieee.numeric_std.all;
 entity spi_if is
     Generic (
         data_width   : natural;
-        max_chunk_no : natural
+        exp_chunk_no : natural
     );
     Port ( CS_b : in STD_LOGIC;
            SCLK : in STD_LOGIC;
@@ -16,6 +16,7 @@ entity spi_if is
            data_in : in STD_LOGIC_VECTOR (data_width-1 downto 0);
            load_data : in STD_LOGIC;
            clk : in std_logic;
+           rst : in std_logic;
            -- frame detection and check
            fr_start : out std_logic;
            fr_end   : out std_logic;
@@ -28,11 +29,12 @@ architecture Behavioral of spi_if is
     -- Signal Declaration
     
     -- ser and deser signals
-    signal stream, rst, shift_in_en, shift_out_en : STD_LOGIC;
+    signal stream, shift_in_en, shift_out_en : STD_LOGIC := '0';
     
     -- synchronizer signals for clk and SCLK, csb issues
     signal sclk_sync1, sclk_sync2 : std_logic;
     signal csb_sync1,  csb_sync2  : std_logic;
+    signal mosi_sync1, mosi_sync2 : std_logic;
         
     -- edge detectors
     signal fe_det_csb_out : std_logic;
@@ -53,7 +55,7 @@ begin
      ser : entity work.serialiser(Behavioral)
         generic map (
             data_width => data_width
-        )    
+        )
         port map (
             clk => clk,
             load_en => load_data,
@@ -73,7 +75,7 @@ begin
             shift_en => shift_in_en,
             rst => rst,
             data => data_out,
-            stream => MOSI
+            stream => mosi_sync2
         );
         
      -- FE det, CS_b
@@ -123,6 +125,10 @@ begin
                 -- CS_B synchronization
                 csb_sync1 <= CS_b;
                 csb_sync2 <= csb_sync1;
+                
+                -- MOSI synchronization
+                mosi_sync1 <= MOSI;
+                mosi_sync2 <= mosi_sync1;
             end if;
         end process;
          
@@ -165,17 +171,17 @@ begin
         
      -- Frame Detection and Check
      -- "REQ_AAU_I_022: "frame with wrong no of bits will be ignored"
-     chunk_counter : process (CS_b, re_det_sclk_out)
+     chunk_counter : process (clk)
         -- - Je potreba pomocí fr_err kontrolovat jen data z masteru,
         --   protoze data ze slavu jsou vytvarena v jinem bloku.
         --   Neni potreba jejich spravnost overit. Self-checking je velmi drahy
         begin
-            if CS_b = '0' then
-                if re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
+            if rising_edge(clk) then
+                if fe_det_csb_out = '1' then  -- Reset at start of new frame
+                    chunk_no <= (others => '0');
+                elsif CS_b = '0' and re_det_sclk_out = '1' then  -- only at rising edge, when MOSI is sampled
                     chunk_no <= std_logic_vector(unsigned(chunk_no) + 1);
                 end if;
-            else
-                chunk_no <= (others => '0');
             end if;
         end process;
         
@@ -188,17 +194,23 @@ begin
             else
                 fr_start <= '0';
             end if;
-            -- end of frame detection
+            -- end of frame detection and error detection
             if re_det_csb_out = '1' then  
                 fr_end <= '1';
+                -- Check if chunk count matches expected at frame end
+                if unsigned(chunk_no) /= exp_chunk_no then
+                    fr_err <= '1';
+                else 
+                    fr_err <= '0';
+                end if;
             else
                 fr_end <= '0';
-            end if;
-            -- error frame detection
-            if unsigned(chunk_no) > max_chunk_no then
-                fr_err <= '1';
-            else
-                fr_err <= '0';
+                -- During frame: detect if chunk count exceeds expected
+                if unsigned(chunk_no) > exp_chunk_no then
+                    fr_err <= '1';
+                else
+                    fr_err <= '0';
+                end if;
             end if;
         end process;
                 

@@ -1,6 +1,7 @@
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use ieee.numeric_std.all;
+use std.textio.all;
 
 entity project_tb is
     -- entity is empty, testbench has no inputs nor outputs
@@ -20,6 +21,15 @@ type t_SPI_MISO is record
     MISO : std_logic;
 end record;
 
+-- Test vector record
+type t_test_vector is record
+    input1 : integer;
+    input2 : integer;
+end record;
+
+-- Test vector array (max 100 vectors per test case)
+type t_vector_array is array (0 to 99) of t_test_vector;
+
 ----------SIGNALS & CONSTANTS---------
 -- tb constants
 constant c_CLK_PER    : time := 10 ns; -- 100 MHz
@@ -36,6 +46,7 @@ signal dut_miso : t_SPI_MISO;
 signal clk, SCLK : std_logic;
 
 ---------FUNCTIONS & PROCEDURES---------
+-- Waits for specified number of system clock (100 MHz) rising edges
 procedure wait_clk (n_clks : natural) is
 begin
     for i in 1 to n_clks loop
@@ -43,73 +54,369 @@ begin
     end loop;
 end procedure wait_clk;
 
--- BFM SPI MASTER
+-- Computes expected Q8.8 addition result with overflow/underflow handling
+-- Returns saturated result: clamped to [-32768, 32767]
+function q88_add(a, b : integer) return integer is
+    variable r : integer;
+begin
+    r := a+b;
+    -- overflow
+    if r > 32767 then
+        return 32767;
+    elsif r < -32768 then
+        return -32768;
+    else
+        return r;
+    end if;
+end function;
+
+-- Computes expected Q8.8 multiplication result with proper rounding and saturation
+-- Implements floor division by 256 with correct negative number handling
+function q88_mul(a, b : integer) return integer is
+    variable r : integer;
+begin
+    -- floor(product / 256)
+    if a * b >= 0 then
+        r := (a * b) / 256;
+    else
+        r := - ((-(a * b) + 255) / 256);
+    end if;
+    -- overflow
+    if r > 32767 then
+        return 32767;
+    elsif r < -32768 then
+        return -32768;
+    else
+        return r;
+    end if;
+end function;
+
+---------FILE I/O PROCEDURES---------
+-- Loads test vector pairs (input1, input2) from text file (space/tab separated)
+-- Returns actual count in num_vectors (can be 1 to max_vectors)
+-- {{{
+procedure read_test_vectors(constant filename : in string;
+                            constant max_vectors : in integer;
+                            variable vectors : out t_vector_array;
+                            variable num_vectors : out integer) is
+    file test_file : text open read_mode is filename;
+    variable line_var : line;
+    variable input1, input2 : integer;
+    variable i : integer := 0;
+    variable status : boolean;
+begin
+    while not endfile(test_file) and i < max_vectors loop
+        readline(test_file, line_var);
+        if line_var'length > 0 then
+            read(line_var, input1, status);
+            if status then
+                read(line_var, input2, status);
+                if status then
+                    vectors(i).input1 := input1;
+                    vectors(i).input2 := input2;
+                    i := i + 1;
+                end if;
+            end if;
+        end if;
+    end loop;
+    file_close(test_file);
+    num_vectors := i;  -- Actual count read
+end procedure;
+
+-- Writes single test result to TSV report: inputs, outputs, expected values, PASS/FAIL
+procedure write_result(file report_file : text;
+                      constant in1, in2 : in integer;
+                      constant out1, out2 : in integer;
+                      constant exp1, exp2 : in integer) is
+    variable line_var : line;
+begin
+    write(line_var, in1);
+    write(line_var, HT);  -- tab
+    write(line_var, in2);
+    write(line_var, HT);
+    write(line_var, out1);
+    write(line_var, HT);
+    write(line_var, out2);
+    write(line_var, HT);
+    write(line_var, exp1);
+    write(line_var, HT);
+    write(line_var, exp2);
+    write(line_var, HT);
+    if (out1 = exp1) and (out2 = exp2) then
+        write(line_var, string'("PASS"));
+    else
+        write(line_var, string'("FAIL"));
+    end if;
+    writeline(report_file, line_var);
+end procedure;
+
+-- SPI BFM: Transmits 16-bit frame LSB-first at 1 MHz, receives response
+-- Generates CS_b and SCLK, sends on falling edge, samples on rising edge
 procedure send_frame(constant data_in  : in  integer;
                      variable data_out : out integer;
                      
                      signal spi_mosi   : out t_SPI_MOSI;
-                     signal spi_miso   : in  t_SPI_MISO) is
+                     signal spi_miso   : in  t_SPI_MISO;
+                     constant c_sclk_per_loc : in time) is
 variable data2send, data_rcv : std_logic_vector(data_width-1 downto 0);
 begin
     data2send := std_logic_vector(to_signed(data_in, data_width));
     spi_mosi.cs_b <= '0';
     -- transmit LSB first (specification)
     for idx in 0 to data_width-1 loop
-        wait for c_SCLK_PER/2;
+        wait for c_sclk_per_loc/2;
         spi_mosi.sclk <= '0';
         -- Master sets output signal on SCLK falling edge
         spi_mosi.mosi <= data2send(idx);
-        wait for c_SCLK_PER/2;
+        wait for c_sclk_per_loc/2;
         spi_mosi.sclk <= '1';
         -- Master samples input data on SCLK rising edge
         data_rcv(idx) := spi_miso.miso;
     end loop;
-    wait for c_SCLK_per/2;
+    wait for c_sclk_per_loc/2;
     spi_mosi.cs_b <= '1';
     data_out := to_integer(signed(data_rcv));
+end procedure;  -- }}}
+
+---------AUTOMATED TEST CASE PROCEDURES---------
+-- TC1: data flow and its format
+procedure tc_1(signal spi_mosi : out t_SPI_MOSI;
+                             signal spi_miso : in  t_SPI_MISO;
+                             signal rst_sig : out std_logic) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+    variable prev_in1, prev_in2 : integer := 0;
+begin
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_1_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_1.txt", 100, vectors, num_vecs);
+    
+    rst_sig <= '1';
+    wait_clk(10);
+    rst_sig <= '0';
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    -- send final dummy frame (zeros) to flush last result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+    
+    file_close(report_file);
+    report "TC1: data flow and its format" severity note;
 end procedure;
 
--- TESTCASE
-procedure tc_1 (signal spi_mosi : out t_SPI_MOSI;
-                signal spi_miso : in  t_SPI_MISO) is
-    variable fr_1, fr_2 : integer;  -- frame parsable variable
-    begin        
-        -- send first packet and report (no calc. output expected)
-        send_frame(5000, fr_1, spi_mosi, spi_miso);
-        wait_clk(2);
-        send_frame(6345, fr_2, spi_mosi, spi_miso);
-        wait_clk(2);
-        report "FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
+---------AUTOMATED TEST CASE PROCEDURES---------
+-- TC2: data flow and its format
+procedure tc_2(signal spi_mosi : out t_SPI_MOSI;
+                             signal spi_miso : in  t_SPI_MISO;
+                             signal rst_sig : out std_logic) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+    variable prev_in1, prev_in2 : integer := 0;
+begin
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_2_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_2.txt", 100, vectors, num_vecs);
+    
+    rst_sig <= '1';
+    wait_clk(10);
+    rst_sig <= '0';
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+        wait for c_SCLK_PER*2;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    -- send final dummy frame (zeros) to flush last result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+    
+    file_close(report_file);
+    report "TC1: data flow and its format" severity note;
+end procedure;
 
-        -- send second packet and report (calc output from previous pkt)
-        send_frame(32767, fr_1, spi_mosi, spi_miso);  -- 32767 <=> x"7fff"
-        wait for c_SCLK_per*2;
-        send_frame(32767, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-               
-        send_frame(2000, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(1340, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
-               
-        send_frame(500, fr_1, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        send_frame(334, fr_2, spi_mosi, spi_miso);
-        wait for c_SCLK_per*2;
-        report "FR1 : " & integer'image(fr_1) & 
-               " FR2 : " & integer'image(fr_2);
+-- REQ_AAU_I_020: SPI frequency test (1 MHz)
+procedure tc_i020_sclk_freq(signal spi_mosi : out t_SPI_MOSI;
+                            signal spi_miso : in  t_SPI_MISO;
+                            signal rst_sig : out std_logic) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+    variable prev_in1, prev_in2 : integer := 0;
+begin
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i020_freq_report.txt", write_mode);
+    read_test_vectors("c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/test_vectors/tc_i020_freq.txt", 100, vectors, num_vecs);
+    
+    rst_sig <= '1';
+    wait_clk(10);
+    rst_sig <= '0';
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 100 us);
+        wait for c_SCLK_PER;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 100 us);
+        wait for c_SCLK_PER;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 10 us);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 10 us);
+        wait for c_SCLK_PER*2;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    for i in 0 to num_vecs-1 loop
+        send_frame(vectors(i).input1, fr_1, spi_mosi, spi_miso, 1 us);
+        wait for c_SCLK_PER*2;
+        send_frame(vectors(i).input2, fr_2, spi_mosi, spi_miso, 1 us);
+        wait for c_SCLK_PER*2;
+        
+        write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                     q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+        prev_in1 := vectors(i).input1;
+        prev_in2 := vectors(i).input2;
+    end loop;
+    -- send final dummy frame (zeros) to flush last result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    write_result(report_file, prev_in1, prev_in2, fr_1, fr_2, 
+                 q88_add(prev_in1, prev_in2), q88_mul(prev_in1, prev_in2));
+    
+    file_close(report_file);
+    report "TC_I020_FREQ_1MHZ completed" severity note;
+end procedure;
 
-        -- TODO: enable this
-        -- check for 1st pkt calc. output
-        -- if fr_1 /= 11000 then
-        --     report "chyba souctu" severity error;
-        -- end if; 
-    end procedure;
+-- REQ_AAU_I_022: Incomplete frame (chunk_no /= 16)
+procedure tc_i022_incomplete_frame(signal spi_mosi : out t_SPI_MOSI;
+                                   signal spi_miso : in  t_SPI_MISO;
+                                   signal rst_sig : out std_logic) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+    variable prev_in1, prev_in2 : integer := 0;
+begin
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i022_incomplete_frame_report.txt", write_mode);
+    
+    rst_sig <= '1';
+    wait_clk(10);
+    rst_sig <= '0';
+    -- "manual" test - send two cases of wrong no of chunks
+    spi_mosi.CS_b <= '0'; -- initial cs_b low
+    spi_mosi.MOSI <= '1';
+    for i in 0 to 4 loop
+        spi_mosi.SCLK <= '0';
+        wait for c_SCLK_PER/2;
+        spi_mosi.SCLK <= '1';
+        wait for c_SCLK_PER/2;
+    end loop;
+    spi_mosi.MOSI <= '0';
+    spi_mosi.CS_b <= '1'; -- sending 4x1
+    wait for c_SCLK_PER*2;
+    send_frame(1234, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    -- final dummy packet to flush result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    write_result(report_file, 1234, 256, fr_1, fr_2, 
+                 q88_add(1234, 256), q88_mul(1234, 256));
+
+    spi_mosi.CS_b <= '0'; -- initial cs_b low
+    spi_mosi.MOSI <= '1';
+    for i in 0 to 24 loop
+        spi_mosi.SCLK <= '0';
+        wait for c_SCLK_PER/2;
+        spi_mosi.SCLK <= '1';
+        wait for c_SCLK_PER/2;
+    end loop;
+    spi_mosi.CS_b <= '1'; -- sending 24x1
+    spi_mosi.MOSI <= '0';
+    wait for c_SCLK_PER*2;
+    send_frame(5678, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    -- final dummy packet to flush result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    write_result(report_file, 5678, 256, fr_1, fr_2, 
+                 q88_add(5678, 256), q88_mul(5678, 256));
+    
+    file_close(report_file);
+    report "TC_I022_INCOMPLETE_FRAME completed" severity note;
+end procedure;
+
+-- REQ_AAU_I_023: Link restart (timeout)
+procedure tc_i023_link_restart(signal spi_mosi : out t_SPI_MOSI;
+                               signal spi_miso : in  t_SPI_MISO;
+                               signal rst_sig : out std_logic) is
+    file report_file : text;
+    variable vectors : t_vector_array;
+    variable num_vecs : integer;
+    variable fr_1, fr_2 : integer;
+begin
+    file_open(report_file, "c:/Users/admin/code/ndi/AAU/AAU_NDI.srcs/sim_2/simulation_results/tc_i023_link_restart_report.txt", write_mode);
+    
+    rst_sig <= '1';
+    wait_clk(10);
+    rst_sig <= '0';
+    send_frame(1234, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for 1.2 ms;
+    send_frame(5678, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(256, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    -- final dummy packet to flush result
+    send_frame(0, fr_1, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    send_frame(0, fr_2, spi_mosi, spi_miso, c_SCLK_PER);
+    wait for c_SCLK_PER*2;
+    
+    write_result(report_file, 5678, 256, fr_1, fr_2, 
+                 q88_add(5678, 256), q88_mul(5678, 256));
+    
+    file_close(report_file);
+    report "TC_I023_LINK_RESTART completed" severity note;
+end procedure;
 
 begin
     ----------------------------------------------------------------------------------
@@ -117,20 +424,15 @@ begin
     i_dut : entity work.aau(Behavioral)
         generic map (
             data_width => data_width,
-            max_chunk_no => 16
+            exp_chunk_no => 16
         )    
         port map (
             clk => clk,
+            rst => rst,
             CS_b => dut_mosi.cs_b,
             SCLK => dut_mosi.sclk,
             MOSI => dut_mosi.mosi,
             MISO => dut_miso.miso
-            -- data_fr1
-            -- data_fr2
-            -- add_res => add_res,
-            -- mul_res => mul_res,
-            -- we_data_fr1 => we_data_fr1,
-            -- we_data_fr2 => we_data_fr2
         );
     
     ----------------------------------------------------------------------------------
@@ -166,16 +468,17 @@ begin
         -- start clock generator
         run_clk_gen <= '1';
         -- reset sequence (asynchronous reset)
---        rst <= '1';
---        wait_clk(10);
---        rst <= '0';
---        wait_clk(10);
+        rst <= '1';
+        wait_clk(10);
+        rst <= '0';
+        wait_clk(10);
 
-        -- Run tests --
-        --send_frame(100, tmp, dut_mosi, dut_miso); 
-        --report "Result is " & integer'image(tmp);
-
-        tc_1(dut_mosi, dut_miso);
+        -- Automated test cases
+        tc_1(dut_mosi, dut_miso, rst);
+        tc_2(dut_mosi, dut_miso, rst);
+        tc_i020_sclk_freq(dut_mosi, dut_miso, rst);
+        tc_i022_incomplete_frame(dut_mosi, dut_miso, rst);
+        tc_i023_link_restart(dut_mosi, dut_miso, rst);
 
         wait_clk(10);
         -- kill clock generator to stop simulation

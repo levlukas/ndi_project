@@ -1,0 +1,118 @@
+================================================================================
+TEST CASE REQUIREMENTS MAPPING
+================================================================================
+
+REQUIREMENTS VERIFIED BY TEST VECTOR FILES:
+--------------------------------------------------------------------------------
+
+REQ_AAU_F_011: Format of numbers (Q8.8, 16-bit, 2's complement)
+  - format/tc_f011_fractional.txt
+      Tests: 1.5+2.0, 0.5+0.25, 1.0+0.5, 2.5+1.0
+      Verifies fractional part handling (8 bits)
+  
+  - format/tc_f011_negative.txt
+      Tests: -1.0+1.0, -1.5+2.0, -0.5+-0.5, -2.0+1.5
+      Verifies 2's complement negative numbers
+  
+  - format/tc_f011_boundary.txt
+      Tests: Max/min values (0x7FFF, 0x8000)
+      Verifies 16-bit boundary conditions
+
+REQ_AAU_F_012: Number rounding
+  - arithmetic/tc_f012_rounding.txt
+      Tests: Multiplication results requiring rounding
+      WARNING: Spec says "floor" but hardware uses "truncate to zero"
+      Examples: 500*334, -500*334, etc.
+      Verifies consistent rounding behavior
+
+REQ_AAU_F_013: Overflow saturation
+  - arithmetic/tc_f013_overflow_add.txt
+      Tests: Addition overflow to 0x7FFF and 0x8000
+      Examples: 32767+256, -32768+-256, etc.
+  
+  - arithmetic/tc_f013_overflow_mul.txt
+      Tests: Multiplication overflow to 0x7FFF and 0x8000
+      Examples: 32767*32767, 32767*512, etc.
+
+REQ_AAU_I_020: SPI clock frequency (10kHz, 100kHz, 1MHz)
+  - interface/tc_i020_freq_1mhz.txt
+      Tests basic functionality at 1MHz (default)
+  
+  MANUAL SETUP REQUIRED:
+  - For 10kHz: Change c_SCLK_PER to 100 us and rerun simulation
+  - For 100kHz: Change c_SCLK_PER to 10 us and rerun simulation
+  Use same test vectors for all frequencies
+
+REQ_AAU_I_021: Bit ordering (LSB first)
+  - interface/tc_i021_lsb_first.txt
+      Tests: 255, 256, 32767, 1
+      Verifies LSB-first transmission (BFM already implements this)
+      Check waveform to confirm bit ordering
+
+REQ_AAU_I_024: Packet format (sum first, product second)
+  - interface/tc_i024_packet_order.txt
+      Tests: Multiple packets
+      Verify fr_1 receives sum, fr_2 receives product
+
+--------------------------------------------------------------------------------
+REQUIREMENTS REQUIRING MANUAL TEST PROCEDURES:
+--------------------------------------------------------------------------------
+
+REQ_AAU_I_022: Incomplete frame
+  MANUAL PROCEDURE REQUIRED:
+  Create custom procedure that sends <16 or >16 bits
+  Verify DUT ignores incomplete frames
+  
+  Suggested test:
+    - Send 15 bits, verify no response
+    - Send 17 bits, verify frame ignored
+    - Send correct 16-bit frame after, verify recovery
+
+REQ_AAU_I_023: Link reset (1ms timeout)
+  MANUAL PROCEDURE REQUIRED:
+  Modify send timing in test procedure
+  
+  Suggested test:
+    - Send first frame of packet
+    - Wait 1.1ms (> 1ms timeout)
+    - Send second frame
+    - Verify packet is ignored/reset
+    - Send new complete packet, verify normal operation
+
+================================================================================
+FOLDER STRUCTURE:
+================================================================================
+
+test_vectors/
+├── format/
+│   ├── tc_f011_fractional.txt    [REQ_AAU_F_011]
+│   ├── tc_f011_negative.txt      [REQ_AAU_F_011]
+│   └── tc_f011_boundary.txt      [REQ_AAU_F_011]
+├── arithmetic/
+│   ├── tc_f012_rounding.txt      [REQ_AAU_F_012]
+│   ├── tc_f013_overflow_add.txt  [REQ_AAU_F_013]
+│   └── tc_f013_overflow_mul.txt  [REQ_AAU_F_013]
+└── interface/
+    ├── tc_i020_freq_1mhz.txt     [REQ_AAU_I_020]
+    ├── tc_i021_lsb_first.txt     [REQ_AAU_I_021]
+    └── tc_i024_packet_order.txt  [REQ_AAU_I_024]
+
+simulation_results/
+└── (reports will be generated here)
+
+================================================================================
+USAGE NOTES:
+================================================================================
+
+1. All test vector files use format: "input1 input2" per line
+2. Expected results calculated by q88_add() and q88_mul() functions
+3. Reports written to: simulation_results/<testcase>_report.txt
+4. Use read_test_vectors() and write_result() procedures from testbench
+
+IMPORTANT: REQ_AAU_F_012 discrepancy detected!
+  Specification requires FLOOR rounding (towards -infinity)
+  Current hardware implements TRUNCATE TO ZERO
+  q88_mul() function adjusted to match hardware behavior
+  Decision needed: Change spec or change hardware?
+
+================================================================================

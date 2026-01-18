@@ -5,11 +5,12 @@ use ieee.numeric_std.all;
 -- MAIN ENTITY
 entity aau is
     generic (
-        data_width   : natural;
-        max_chunk_no : natural
+        data_width   : natural := 16;
+        exp_chunk_no : natural := 16
     );
     port (
         clk         : in  std_logic;
+        rst         : in  std_logic;
         CS_b        : in  std_logic;
         SCLK        : in  std_logic;
         MOSI        : in  std_logic;
@@ -35,7 +36,7 @@ begin
     spi_if : entity work.spi_if(Behavioral)
         generic map (
             data_width => data_width,
-            max_chunk_no => max_chunk_no
+            exp_chunk_no => exp_chunk_no
         )
         port map (
             CS_b => CS_b,
@@ -46,6 +47,7 @@ begin
             data_in  => data_in,
             load_data => load_data,
             clk => clk,
+            rst => rst,
             fr_start => fr_start,
             fr_end   => fr_end,
             fr_err   => fr_err
@@ -58,6 +60,7 @@ begin
         )
         port map(
             clk         => clk,
+            rst         => rst,
             fr_start    => fr_start,
             fr_end      => fr_end,
             fr_err      => fr_err,

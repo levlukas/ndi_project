@@ -1,7 +1,3 @@
--- TODO:
---   1. REQ_AAU_I_023 - TIMER
---   2. REQ_AAU_G_005 - SAFE IMPLEMENTATION
-
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use IEEE.NUMERIC_STD.ALL;  
@@ -9,10 +5,10 @@ use IEEE.NUMERIC_STD.ALL;
 entity pkt_ctrl is
     Generic (
         data_width : natural;
-        -- TODO: add correct clock handling (see requirements)
-        timeout_cycles : natural := 10000000  -- 100 ms with 100Mhz clock
+        timeout_cycles : natural := 100000  -- 1 ms with 100Mhz clock
     );
     Port ( clk : in std_logic;
+           rst : in std_logic;
            fr_start : in STD_LOGIC;  -- SPI IF: `fr_start`
            fr_end : in STD_LOGIC;    -- SPI IF: `fr_end`
            fr_err : in STD_LOGIC;    -- SPI IF: `fr_err`
@@ -34,8 +30,7 @@ architecture Behavioral of pkt_ctrl is
     signal next_state, present_state : state_type;
     
     -- Signal declaration
-    -- flag to indicate if AU has valid results (after first complete transaction)
-    signal first_cycle_complete : std_logic := '0';
+    signal timeout_cnt : unsigned(16 downto 0) := (others => '0');
     
 begin
     -- SEQUENTIAL PART
@@ -43,7 +38,20 @@ begin
     process (clk)
         begin
             if rising_edge(clk) then
-                present_state <= next_state;
+                -- handle reset and timeout
+                if (rst = '1') or (timeout_cnt = 99999) then
+                    present_state <= s0_wait1;
+                    timeout_cnt <= (others => '0');
+                else
+                    -- timeout counter
+                    if present_state = s2_wait2 then
+                        timeout_cnt <= timeout_cnt + 1;
+                    else
+                        timeout_cnt <= (others => '0');
+                    end if;
+                    -- fsm state switch
+                    present_state <= next_state;
+                end if;
             end if;
         end process;
         
@@ -51,22 +59,21 @@ begin
     -- the logic behind state changing for each state
     process (present_state, fr_start, fr_end, fr_err, add_res, mul_res)
         begin
-            -- "Default" option
             -- if no "special event", then stay at current state
             next_state <= present_state;
             wr_data <= '0';  -- set default to avoid latch
             we_data_fr1 <= '0';  -- set default to avoid latch
             we_data_fr2 <= '0';  -- set default to avoid latch
+            data_in <= (others => '0');  -- set default to avoid latch
             
-            -- Switch from s0 to s1
-            -- if fr_start
+            -- cases for ths FSM
             case present_state is 
                 when s0_wait1 =>
                     -- waiting for first frame
-                    we_data_fr1 <= '1';
-                    we_data_fr2 <= '0';
+                    we_data_fr1 <= '0';
+                    we_data_fr2 <= '1';
                     wr_data <= '1';
-                    data_in <= add_res;  -- previous au result
+                    data_in <= add_res;
                     
                     if fr_start = '1' then
                         next_state <= s1_receiv1;
@@ -78,6 +85,8 @@ begin
                     we_data_fr2 <= '0';
                     wr_data <= '0';
 
+                    -- if there is an error in the frame, handle
+                    -- else when frame ends, move to next state
                     if fr_err = '1' then
                         next_state <= s0_wait1;
                     elsif fr_end = '1' then
@@ -85,25 +94,25 @@ begin
                     end if;
                     
                 when s2_wait2 =>
-                    -- wait for both sterams to get data
-                    -- the data from AU are expected to contain multiplication
-                    we_data_fr1 <= '0';
-                    we_data_fr2 <= '1';
+                    -- wait for both streams to get data (next frame)
+                    we_data_fr1 <= '1';
+                    we_data_fr2 <= '0';
                     wr_data <= '1';
-                    data_in <= mul_res;
-                    
+                    data_in <= mul_res;                    
+
                     if fr_start = '1' then
                         next_state <= s3_receiv2;
                     end if;
-                    -- TODO: add timeout logic here (RQE_AAU_I_023)
-
+                    
                 when s3_receiv2 =>
                     -- receiving data in both streams
-                    -- the data from AU should now contain multiplication
+                    -- data from AU should have mul result
                     we_data_fr1 <= '0';
                     we_data_fr2 <= '0';
                     wr_data <= '0'; 
 
+                    -- if frame error, handle
+                    -- else wait for end of frame
                     if fr_err = '1' then
                         next_state <= s2_wait2;
                     elsif fr_end = '1' then
